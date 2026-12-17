@@ -1,0 +1,39 @@
+name: Bug Report / 问题反馈
+description: Report a bug in Cove (editor, terminal, Python/Node runtime, Cove SDK, or iCloud sync)
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened? / 问题描述
+      description: Describe the issue clearly and what you expected to happen instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce / 复现步骤
+      placeholder: |
+        1. Open ...
+        2. Run ...
+        3. See error ...
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Device & OS / 设备型号与系统版本
+      placeholder: "e.g. iPad Pro M4 · iPadOS 26.2 / iPhone 16 Pro · iOS 26.2"
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Cove version / Cove 版本
+      placeholder: "e.g. 2.60 (Build 12)"
+  - type: textarea
+    id: logs
+    attributes:
+      label: Error output or screenshots / 报错日志或截图
+      description: Paste any terminal output, traceback, or drag-and-drop screenshots here.

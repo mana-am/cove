@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Cove Documentation & SDK Reference
+    url: https://coveide.app/docs/
+    about: Browse iPad/iPhone coding guides, Cove SDK APIs, and troubleshooting.
+  - name: Billing & Private Support
+    url: mailto:hi@mana.am
+    about: Email hi@mana.am for App Store purchases, refunds, or private inquiries.

@@ -1,0 +1,13 @@
+{
+  "$schema": "https://skills.sh/schemas/skills.sh.schema.json",
+  "notGrouped": "top",
+  "groupings": [
+    {
+      "title": "Cove",
+      "description": "Official Cove SDK skill for writing Python, Node.js, TSX widget, and terminal scripts on iPhone and iPad.",
+      "skills": [
+        "cove-sdk"
+      ]
+    }
+  ]
+}

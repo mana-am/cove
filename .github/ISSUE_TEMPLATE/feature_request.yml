@@ -1,0 +1,30 @@
+name: Feature Request / 功能建议
+description: Suggest a new feature, Cove SDK API, or workflow improvement
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What workflow are you trying to solve? / 想解决什么开发场景？
+    validations:
+      required: true
+  - type: textarea
+    id: solution
+    attributes:
+      label: Proposed solution / 期望的体验或能力
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area / 所属模块
+      options:
+        - Editor & UI
+        - Python / Jupyter
+        - Node.js / Ruby / PHP
+        - Debian Linux Terminal
+        - SSH & Git / GitHub
+        - Cove SDK & Widgets
+        - iPhone / Foldable iPhone Layout
+        - Other

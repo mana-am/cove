@@ -4,13 +4,27 @@
 
 Ask Cove what works on this device right now, and manage what terminal programs may use.
 
-3 methods. Python: `import cove`, then `cove.app.…`. Node: `const { app } = require('cove')`. Terminal: `cove call app.… '<json>'`.
+10 methods. Python: `import cove`, then `cove.app.…`. Node: `const { app } = require('cove')`. Terminal: `cove call app.… '<json>'`.
 
-## Methods
+## Most used
+
+- [`app.capabilities.get`](#app.capabilities.get): What this device and this way of running can use: the SDK version, the system version and, for every method, whether it can be used here and why not.
+- [`app.permission.check`](#app.permission.check): Silently checks the system authorization status for a permission without showing a prompt.
+- [`app.visibility.getState`](#app.visibility.getState): Whether Cove is currently visible on screen and its application state.
+- [`app.deepLink.getLast`](#app.deepLink.getLast): The most recent external URL that opened Cove, or null if none has been recorded.
+
+## All methods
 
 - [`app.capabilities.get`](#app.capabilities.get): What this device and this way of running can use: the SDK version, the system version and, for every method, whether it can be used here and why not.
 - [`app.terminalAccess.list`](#app.terminalAccess.list): What programs in Cove's terminal may use: for each kind of personal data (calendar, contacts, location, ...), whether the user allowed it. Programs in Cove Python and Cove Node (python3, node, the Run button) do not need this; only other Linux programs do.
 - [`app.terminalAccess.reset`](#app.terminalAccess.reset): Forgets the user's answers about terminal programs, so the next terminal program that needs personal data asks again.
+- [`app.permission.check`](#app.permission.check): Silently checks the system authorization status for a permission without showing a prompt.
+- [`app.permission.request`](#app.permission.request): Requests a system permission (showing the system dialog the first time) and returns whether access is granted.
+- [`app.permission.clear`](#app.permission.clear): Clears cached terminal-program access approvals (one permission group or all).
+- [`app.visibility.getState`](#app.visibility.getState): Whether Cove is currently visible on screen and its application state.
+- [`app.lifecycle.waitEvent`](#app.lifecycle.waitEvent): Waits for the next foreground or background transition of Cove, or returns null on timeout.
+- [`app.deepLink.getLast`](#app.deepLink.getLast): The most recent external URL that opened Cove, or null if none has been recorded.
+- [`app.deepLink.waitOpen`](#app.deepLink.waitOpen): Waits for the next inbound deep link opened in Cove, or returns null on timeout.
 
 ## app.capabilities
 
@@ -176,4 +190,400 @@ await app.terminalAccess.reset({ kind: 'calendar' });
 
 ```sh
 cove call app.terminalAccess.reset '{"kind":"calendar"}'
+```
+
+## app.permission
+
+<a id="app.permission.check"></a>
+
+### app.permission.check
+
+Silently checks the system authorization status for a permission without showing a prompt.
+
+**Usage**
+
+```python
+cove.app.permission.check(permission=…)
+```
+
+```js
+await app.permission.check({ permission })
+```
+
+```sh
+cove call app.permission.check '{"permission": …}'
+```
+
+**Parameters**
+
+| Parameter | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `permission` | string | yes |  | Which system permission to check. One of: `location`, `camera`, `microphone`, `photos`, `calendar`, `reminders`, `health`, `notifications`, `alarms`, `speech`, `motion`. |
+
+**Returns**
+
+`string`: granted, denied or undetermined.
+
+**Errors**
+
+- `invalid-input`: a parameter is missing, has the wrong type or a value it cannot take.
+
+Any call can also end with `capability-unavailable`, `busy`, `timeout`, `cancelled` or `native-error`: see [Errors](../concepts.md#errors).
+
+**Where it works**
+
+Anywhere: Python, Cove Node, the terminal, Shortcuts, widget buttons and refresh scripts, links. It gives up after 30 seconds (`timeout`).
+
+**Since**: Cove 2.60
+
+**Example**
+
+```python
+print(cove.app.permission.check(permission="camera"))
+```
+
+```js
+console.log(await app.permission.check({ permission: 'camera' }));
+```
+
+```sh
+cove call app.permission.check '{"permission":"camera"}'
+```
+
+<a id="app.permission.request"></a>
+
+### app.permission.request
+
+Requests a system permission (showing the system dialog the first time) and returns whether access is granted.
+
+**Usage**
+
+```python
+cove.app.permission.request(permission=…)
+```
+
+```js
+await app.permission.request({ permission })
+```
+
+```sh
+cove call app.permission.request '{"permission": …}'
+```
+
+**Parameters**
+
+| Parameter | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `permission` | string | yes |  | Which system permission to request. One of: `location`, `camera`, `microphone`, `photos`, `calendar`, `reminders`, `health`, `notifications`, `alarms`, `speech`, `motion`. |
+
+**Returns**
+
+`boolean`: true when access is granted, false otherwise.
+
+**Errors**
+
+- `invalid-input`: a parameter is missing, has the wrong type or a value it cannot take.
+- `needs-foreground`: Cove is not open on screen (for example in a widget button or a Shortcuts run in the background).
+
+Any call can also end with `capability-unavailable`, `busy`, `timeout`, `cancelled` or `native-error`: see [Errors](../concepts.md#errors).
+
+**Where it works**
+
+It shows something on screen, so Cove must be open: Cove Node, Python and the terminal while you use Cove. Not from a widget button, a widget refresh script or a Shortcuts run in the background. It gives up after 600 seconds (`timeout`).
+
+**Since**: Cove 2.60
+
+**Example**
+
+```python
+if cove.app.permission.request(permission="notifications"):
+    print("Allowed")
+```
+
+```js
+if (await app.permission.request({ permission: 'notifications' })) console.log('Allowed');
+```
+
+```sh
+cove call app.permission.request '{"permission":"notifications"}'
+```
+
+<a id="app.permission.clear"></a>
+
+### app.permission.clear
+
+Clears cached terminal-program access approvals (one permission group or all).
+
+**Usage**
+
+```python
+cove.app.permission.clear(permission=None)
+```
+
+```js
+await app.permission.clear({ permission? })
+```
+
+```sh
+cove call app.permission.clear ['{…}']
+```
+
+**Parameters**
+
+| Parameter | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `permission` | string | no |  | Only clear this permission group; clears all cached terminal access decisions when omitted. |
+
+**Returns**
+
+Nothing (null).
+
+**Errors**
+
+- `invalid-input`: a parameter is missing, has the wrong type or a value it cannot take.
+
+Any call can also end with `capability-unavailable`, `busy`, `timeout`, `cancelled` or `native-error`: see [Errors](../concepts.md#errors).
+
+**Where it works**
+
+Anywhere: Python, Cove Node, the terminal, Shortcuts, widget buttons and refresh scripts, links. It gives up after 30 seconds (`timeout`).
+
+**Since**: Cove 2.60
+
+**Example**
+
+```python
+cove.app.permission.clear()
+```
+
+```js
+await app.permission.clear();
+```
+
+```sh
+cove call app.permission.clear
+```
+
+## app.visibility
+
+<a id="app.visibility.getState"></a>
+
+### app.visibility.getState
+
+Whether Cove is currently visible on screen and its application state.
+
+**Usage**
+
+```python
+cove.app.visibility.get_state()
+```
+
+```js
+await app.visibility.getState()
+```
+
+```sh
+cove call app.visibility.getState
+```
+
+**Parameters**
+
+No parameters.
+
+**Returns**
+
+`object`: { visible: boolean, state: active | inactive | background }.
+
+**Errors**
+
+Any call can also end with `capability-unavailable`, `busy`, `timeout`, `cancelled` or `native-error`: see [Errors](../concepts.md#errors).
+
+**Where it works**
+
+Anywhere: Python, Cove Node, the terminal, Shortcuts, widget buttons and refresh scripts, links. It gives up after 30 seconds (`timeout`).
+
+**Since**: Cove 2.60
+
+**Example**
+
+```python
+print(cove.app.visibility.get_state())
+```
+
+```js
+console.log(await app.visibility.getState());
+```
+
+```sh
+cove call app.visibility.getState
+```
+
+## app.lifecycle
+
+<a id="app.lifecycle.waitEvent"></a>
+
+### app.lifecycle.waitEvent
+
+Waits for the next foreground or background transition of Cove, or returns null on timeout.
+
+**Usage**
+
+```python
+cove.app.lifecycle.wait_event(timeout=60)
+```
+
+```js
+await app.lifecycle.waitEvent({ timeout? })
+```
+
+```sh
+cove call app.lifecycle.waitEvent ['{…}']
+```
+
+**Parameters**
+
+| Parameter | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `timeout` | number | no | `60` | Maximum seconds to wait (up to 3000). |
+
+**Returns**
+
+`object or null`: { event: foreground | background, timestamp (ISO 8601) }, or null when timeout expires.
+
+**Errors**
+
+- `invalid-input`: a parameter is missing, has the wrong type or a value it cannot take.
+
+Any call can also end with `capability-unavailable`, `busy`, `timeout`, `cancelled` or `native-error`: see [Errors](../concepts.md#errors).
+
+**Where it works**
+
+Anywhere: Python, Cove Node, the terminal, Shortcuts, widget buttons and refresh scripts, links. It gives up after 3600 seconds (`timeout`).
+
+**Since**: Cove 2.60
+
+**Example**
+
+```python
+ev = cove.app.lifecycle.wait_event(timeout=30)
+print(ev)
+```
+
+```js
+const ev = await app.lifecycle.waitEvent({ timeout: 30 });
+```
+
+```sh
+cove call app.lifecycle.waitEvent '{"timeout":30}'
+```
+
+## app.deepLink
+
+<a id="app.deepLink.getLast"></a>
+
+### app.deepLink.getLast
+
+The most recent external URL that opened Cove, or null if none has been recorded.
+
+**Usage**
+
+```python
+cove.app.deep_link.get_last()
+```
+
+```js
+await app.deepLink.getLast()
+```
+
+```sh
+cove call app.deepLink.getLast
+```
+
+**Parameters**
+
+No parameters.
+
+**Returns**
+
+`object or null`: { url, scheme, host, path, queryParams }, or null.
+
+**Errors**
+
+Any call can also end with `capability-unavailable`, `busy`, `timeout`, `cancelled` or `native-error`: see [Errors](../concepts.md#errors).
+
+**Where it works**
+
+Anywhere: Python, Cove Node, the terminal, Shortcuts, widget buttons and refresh scripts, links. It gives up after 30 seconds (`timeout`).
+
+**Since**: Cove 2.60
+
+**Example**
+
+```python
+print(cove.app.deep_link.get_last())
+```
+
+```js
+console.log(await app.deepLink.getLast());
+```
+
+```sh
+cove call app.deepLink.getLast
+```
+
+<a id="app.deepLink.waitOpen"></a>
+
+### app.deepLink.waitOpen
+
+Waits for the next inbound deep link opened in Cove, or returns null on timeout.
+
+**Usage**
+
+```python
+cove.app.deep_link.wait_open(timeout=60)
+```
+
+```js
+await app.deepLink.waitOpen({ timeout? })
+```
+
+```sh
+cove call app.deepLink.waitOpen ['{…}']
+```
+
+**Parameters**
+
+| Parameter | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `timeout` | number | no | `60` | Maximum seconds to wait (up to 3000). |
+
+**Returns**
+
+`object or null`: { url, scheme, host, path, queryParams }, or null when timeout expires.
+
+**Errors**
+
+- `invalid-input`: a parameter is missing, has the wrong type or a value it cannot take.
+
+Any call can also end with `capability-unavailable`, `busy`, `timeout`, `cancelled` or `native-error`: see [Errors](../concepts.md#errors).
+
+**Where it works**
+
+Anywhere: Python, Cove Node, the terminal, Shortcuts, widget buttons and refresh scripts, links. It gives up after 3600 seconds (`timeout`).
+
+**Since**: Cove 2.60
+
+**Example**
+
+```python
+link = cove.app.deep_link.wait_open(timeout=30)
+print(link)
+```
+
+```js
+const link = await app.deepLink.waitOpen({ timeout: 30 });
+```
+
+```sh
+cove call app.deepLink.waitOpen '{"timeout":30}'
 ```

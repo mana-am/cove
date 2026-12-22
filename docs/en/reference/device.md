@@ -4,18 +4,18 @@
 
 Learn about the device (model, battery, network), make it vibrate, read its sensors, open links and share things.
 
-31 methods. Python: `import cove`, then `cove.device.…`. Node: `const { device } = require('cove')`. Terminal: `cove call device.… '<json>'`.
+41 methods. Python: `import cove`, then `cove.device.…`. Node: `const { device } = require('cove')`. Terminal: `cove call device.… '<json>'`.
 
 ## Most used
 
-- [`device.deviceInfo.getInfo`](#device.deviceInfo.getInfo): The device: model, system version, battery, Low Power Mode, dark mode, screen size, language and time zone.
+- [`device.deviceInfo.getInfo`](#device.deviceInfo.getInfo): The device: name, model, system version, battery, Low Power Mode, dark mode, accessibility, performance tier, screen size, language and time zone.
 - [`device.haptics.impact`](#device.haptics.impact): A tap you can feel.
 - [`device.shareSheet.share`](#device.shareSheet.share): Shows the system share sheet with text, a link and files, and waits until the user picks something or closes it.
 - [`device.linking.openURL`](#device.linking.openURL): Opens a link in the app that handles it: Safari for https, Mail for mailto, Phone for tel, Messages for sms, Maps for maps, Shortcuts for shortcuts, or another app's own scheme.
 
 ## All methods
 
-- [`device.deviceInfo.getInfo`](#device.deviceInfo.getInfo): The device: model, system version, battery, Low Power Mode, dark mode, screen size, language and time zone.
+- [`device.deviceInfo.getInfo`](#device.deviceInfo.getInfo): The device: name, model, system version, battery, Low Power Mode, dark mode, accessibility, performance tier, screen size, language and time zone.
 - [`device.haptics.impact`](#device.haptics.impact): A tap you can feel.
 - [`device.haptics.notification`](#device.haptics.notification): The vibration the system uses for a success, a warning or an error.
 - [`device.haptics.selection`](#device.haptics.selection): The light tick the system uses when a selection changes.
@@ -25,12 +25,21 @@ Learn about the device (model, battery, network), make it vibrate, read its sens
 - [`device.screen.getOrientation`](#device.screen.getOrientation): Which way Cove's window is turned.
 - [`device.motion.isAvailable`](#device.motion.isAvailable): Whether this device has a motion sensor.
 - [`device.motion.read`](#device.motion.read): Records a motion sensor for a while and returns the samples. altitude asks for Motion & Fitness access the first time.
+- [`device.motion.waitShake`](#device.motion.waitShake): Waits until the user physically shakes the device (using debounced accelerometer peaks), or returns null on timeout.
+- [`device.magnetometer.isAvailable`](#device.magnetometer.isAvailable): Whether this device has a magnetometer sensor.
+- [`device.magnetometer.read`](#device.magnetometer.read): Records magnetic field samples from the magnetometer for a short duration.
+- [`device.volume.get`](#device.volume.get): The current system output volume, from 0 to 1.
+- [`device.volume.waitChange`](#device.volume.waitChange): Waits for the next change to the system output volume (e.g., pressing a hardware volume button), or returns null on timeout.
+- [`device.microphone.start`](#device.microphone.start): Starts a real-time microphone analyser that computes RMS loudness and normalized FFT frequency bins on device (never saves raw audio). Automatically stops on idle timeout, backgrounding, or Ctrl+C.
+- [`device.microphone.next`](#device.microphone.next): Waits for the next real-time loudness and FFT spectrum frame from an active device.microphone.start() session. Cancelling (Ctrl+C) stops the microphone.
+- [`device.microphone.stop`](#device.microphone.stop): Stops the active microphone analyser session and releases the audio session.
 - [`device.motion.pedometer.query`](#device.motion.pedometer.query): Steps, distance and floors the device counted in a time span (up to the last 7 days). Asks for Motion & Fitness access the first time.
 - [`device.compass.isAvailable`](#device.compass.isAvailable): Whether this device has a compass.
 - [`device.compass.getHeading`](#device.compass.getHeading): Which way the top of the device points. Needs no permission.
 - [`device.torch.isAvailable`](#device.torch.isAvailable): Whether this device has a flashlight.
 - [`device.torch.on`](#device.torch.on): Turns the flashlight on.
 - [`device.torch.off`](#device.torch.off): Turns the flashlight off.
+- [`device.torch.toggle`](#device.torch.toggle): Toggles the flashlight on or off and returns its new state.
 - [`device.network.getStatus`](#device.network.getStatus): Whether the device is online, and how.
 - [`device.locale.getAll`](#device.locale.getAll): The user's language and region settings.
 - [`device.haptics.playPattern`](#device.haptics.playPattern): Plays a pattern of taps and buzzes (Core Haptics). iPhone only.
@@ -45,6 +54,7 @@ Learn about the device (model, battery, network), make it vibrate, read its sens
 - [`device.linking.canOpenURL`](#device.linking.canOpenURL): Whether an app on this device can open a link. Only common schemes can be checked (https, mailto, tel, sms, maps, shortcuts and a list of popular apps); for any other scheme the answer is false, but openURL still works.
 - [`device.linking.openInApp`](#device.linking.openInApp): Shows a web page in a Safari page inside Cove and waits until the user closes it.
 - [`device.linking.callback`](#device.linking.callback): Calls another app with x-callback-url and waits for its answer. Cove adds x-success, x-error and x-cancel links that bring the user back to Cove, opens the link, and returns when the other app opens one of them.
+- [`device.linking.openSettings`](#device.linking.openSettings): Opens Cove's page in the system Settings app.
 - [`device.shareSheet.share`](#device.shareSheet.share): Shows the system share sheet with text, a link and files, and waits until the user picks something or closes it.
 
 ## device.deviceInfo
@@ -53,7 +63,7 @@ Learn about the device (model, battery, network), make it vibrate, read its sens
 
 ### device.deviceInfo.getInfo
 
-The device: model, system version, battery, Low Power Mode, dark mode, screen size, language and time zone.
+The device: name, model, system version, battery, Low Power Mode, dark mode, accessibility, performance tier, screen size, language and time zone.
 
 **Usage**
 
@@ -75,7 +85,7 @@ No parameters.
 
 **Returns**
 
-`object`: { model, systemName, systemVersion, batteryLevel (0-1, or -1 when unknown), batteryState (unknown | unplugged | charging | full), isLowPowerMode, isDarkMode, screenWidth, screenHeight, screenScale, locale, timeZone }
+`object`: { name, model, systemName, systemVersion, batteryLevel (0-1, or -1 when unknown), batteryState (unknown | unplugged | charging | full), isLowPowerMode, isDarkMode, isReduceMotionEnabled, preferredContentSizeCategory, performanceTier (high | balanced | low | critical), screenWidth, screenHeight, screenScale, windowWidth, windowHeight, locale, timeZone }
 
 **Errors**
 
@@ -669,6 +679,467 @@ const samples = await device.motion.read({ sensor: 'gyroscope', duration: 2 });
 cove call device.motion.read '{"sensor":"accelerometer"}' | jq length
 ```
 
+<a id="device.motion.waitShake"></a>
+
+### device.motion.waitShake
+
+Waits until the user physically shakes the device (using debounced accelerometer peaks), or returns null on timeout.
+
+**Usage**
+
+```python
+cove.device.motion.wait_shake(timeout=60, threshold=2.2)
+```
+
+```js
+await device.motion.waitShake({ timeout?, threshold? })
+```
+
+```sh
+cove call device.motion.waitShake ['{…}']
+```
+
+**Parameters**
+
+| Parameter | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `timeout` | number | no | `60` | Maximum seconds to wait (up to 3000). |
+| `threshold` | number | no | `2.2` | Acceleration magnitude threshold in g (1.2 to 10.0). |
+
+**Returns**
+
+`object or null`: { magnitude (g), timestamp (ISO 8601) }, or null when timeout expires.
+
+**Errors**
+
+- `invalid-input`: a parameter is missing, has the wrong type or a value it cannot take.
+- `needs-foreground`: Cove is not open on screen (for example in a widget button or a Shortcuts run in the background).
+
+Any call can also end with `capability-unavailable`, `busy`, `timeout`, `cancelled` or `native-error`: see [Errors](../concepts.md#errors).
+
+**Where it works**
+
+Only while Cove is open on screen. Not from a widget button, a widget refresh script or a Shortcuts run in the background. It gives up after 3600 seconds (`timeout`).
+
+**Since**: Cove 2.60
+
+**Example**
+
+```python
+shake = cove.device.motion.wait_shake(timeout=15)
+print(shake)
+```
+
+```js
+const shake = await device.motion.waitShake({ timeout: 15 });
+```
+
+```sh
+cove call device.motion.waitShake '{"timeout":15}'
+```
+
+## device.magnetometer
+
+<a id="device.magnetometer.isAvailable"></a>
+
+### device.magnetometer.isAvailable
+
+Whether this device has a magnetometer sensor.
+
+**Usage**
+
+```python
+cove.device.magnetometer.is_available()
+```
+
+```js
+await device.magnetometer.isAvailable()
+```
+
+```sh
+cove call device.magnetometer.isAvailable
+```
+
+**Parameters**
+
+No parameters.
+
+**Returns**
+
+`boolean`
+
+**Errors**
+
+Any call can also end with `capability-unavailable`, `busy`, `timeout`, `cancelled` or `native-error`: see [Errors](../concepts.md#errors).
+
+**Where it works**
+
+Anywhere: Python, Cove Node, the terminal, Shortcuts, widget buttons and refresh scripts, links. It gives up after 30 seconds (`timeout`).
+
+**Since**: Cove 2.60
+
+**Example**
+
+```python
+print(cove.device.magnetometer.is_available())
+```
+
+```js
+console.log(await device.magnetometer.isAvailable());
+```
+
+```sh
+cove call device.magnetometer.isAvailable
+```
+
+<a id="device.magnetometer.read"></a>
+
+### device.magnetometer.read
+
+Records magnetic field samples from the magnetometer for a short duration.
+
+**Usage**
+
+```python
+cove.device.magnetometer.read(duration=1, interval=0.1)
+```
+
+```js
+await device.magnetometer.read({ duration?, interval? })
+```
+
+```sh
+cove call device.magnetometer.read ['{…}']
+```
+
+**Parameters**
+
+| Parameter | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `duration` | number | no | `1` | How long to record, in seconds (up to 60). |
+| `interval` | number | no | `0.1` | Seconds between samples, at least 0.01. |
+
+**Returns**
+
+`array`: [{ time, x, y, z }] in microtesla.
+
+**Errors**
+
+- `invalid-input`: a parameter is missing, has the wrong type or a value it cannot take.
+- `needs-foreground`: Cove is not open on screen (for example in a widget button or a Shortcuts run in the background).
+
+Any call can also end with `capability-unavailable`, `busy`, `timeout`, `cancelled` or `native-error`: see [Errors](../concepts.md#errors).
+
+**Where it works**
+
+Only while Cove is open on screen. Not from a widget button, a widget refresh script or a Shortcuts run in the background. It gives up after 90 seconds (`timeout`).
+
+**Since**: Cove 2.60
+
+**Example**
+
+```python
+samples = cove.device.magnetometer.read(duration=1)
+print(samples[0] if samples else None)
+```
+
+```js
+const samples = await device.magnetometer.read({ duration: 1 });
+```
+
+```sh
+cove call device.magnetometer.read '{"duration":1}'
+```
+
+## device.volume
+
+<a id="device.volume.get"></a>
+
+### device.volume.get
+
+The current system output volume, from 0 to 1.
+
+**Usage**
+
+```python
+cove.device.volume.get()
+```
+
+```js
+await device.volume.get()
+```
+
+```sh
+cove call device.volume.get
+```
+
+**Parameters**
+
+No parameters.
+
+**Returns**
+
+`number`
+
+**Errors**
+
+Any call can also end with `capability-unavailable`, `busy`, `timeout`, `cancelled` or `native-error`: see [Errors](../concepts.md#errors).
+
+**Where it works**
+
+Anywhere: Python, Cove Node, the terminal, Shortcuts, widget buttons and refresh scripts, links. It gives up after 30 seconds (`timeout`).
+
+**Since**: Cove 2.60
+
+**Example**
+
+```python
+print(cove.device.volume.get())
+```
+
+```js
+console.log(await device.volume.get());
+```
+
+```sh
+cove call device.volume.get
+```
+
+<a id="device.volume.waitChange"></a>
+
+### device.volume.waitChange
+
+Waits for the next change to the system output volume (e.g., pressing a hardware volume button), or returns null on timeout.
+
+**Usage**
+
+```python
+cove.device.volume.wait_change(timeout=60)
+```
+
+```js
+await device.volume.waitChange({ timeout? })
+```
+
+```sh
+cove call device.volume.waitChange ['{…}']
+```
+
+**Parameters**
+
+| Parameter | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `timeout` | number | no | `60` | Maximum seconds to wait (up to 3000). |
+
+**Returns**
+
+`object or null`: { volume (0-1), previous (0-1), timestamp (ISO 8601) }, or null when timeout expires.
+
+**Errors**
+
+- `invalid-input`: a parameter is missing, has the wrong type or a value it cannot take.
+- `needs-foreground`: Cove is not open on screen (for example in a widget button or a Shortcuts run in the background).
+
+Any call can also end with `capability-unavailable`, `busy`, `timeout`, `cancelled` or `native-error`: see [Errors](../concepts.md#errors).
+
+**Where it works**
+
+Only while Cove is open on screen. Not from a widget button, a widget refresh script or a Shortcuts run in the background. It gives up after 3600 seconds (`timeout`).
+
+**Since**: Cove 2.60
+
+**Example**
+
+```python
+change = cove.device.volume.wait_change(timeout=15)
+print(change)
+```
+
+```js
+const change = await device.volume.waitChange({ timeout: 15 });
+```
+
+```sh
+cove call device.volume.waitChange '{"timeout":15}'
+```
+
+## device.microphone
+
+<a id="device.microphone.start"></a>
+
+### device.microphone.start
+
+Starts a real-time microphone analyser that computes RMS loudness and normalized FFT frequency bins on device (never saves raw audio). Automatically stops on idle timeout, backgrounding, or Ctrl+C.
+
+**Usage**
+
+```python
+cove.device.microphone.start(fft_size=64, smoothing=0.8, fps=30, timeout=300)
+```
+
+```js
+await device.microphone.start({ fftSize?, smoothing?, fps?, timeout? })
+```
+
+```sh
+cove call device.microphone.start ['{…}']
+```
+
+**Parameters**
+
+| Parameter | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `fftSize` (Python `fft_size`) | number | no | `64` | FFT window size (power of two from 32 to 2048; bin count is half this). |
+| `smoothing` | number | no | `0.8` | Exponential smoothing factor from 0 to 0.99. |
+| `fps` | number | no | `30` | Maximum analysis frames per second (1 to 60). |
+| `timeout` | number | no | `300` | Idle seconds without next() before automatically stopping the microphone (1 to 3600). |
+
+**Returns**
+
+`object`: { sessionId, fftSize, binCount, sampleRate }.
+
+**Errors**
+
+- `invalid-input`: a parameter is missing, has the wrong type or a value it cannot take.
+- `permission-denied`: the user did not allow Microphone. They can change it in Settings › Apps › Cove.
+- `needs-foreground`: Cove is not open on screen (for example in a widget button or a Shortcuts run in the background).
+
+Any call can also end with `capability-unavailable`, `busy`, `timeout`, `cancelled` or `native-error`: see [Errors](../concepts.md#errors).
+
+**Where it works**
+
+Only while Cove is open on screen. Not from a widget button, a widget refresh script or a Shortcuts run in the background. The first call asks for Microphone access, so make it once with Cove open. Programs in the terminal (`cove call`, Python and other Linux programs) need a one-time Allow in Cove; Cove Node does not. It gives up after 30 seconds (`timeout`).
+
+**Since**: Cove 2.60
+
+**Example**
+
+```python
+cove.device.microphone.start(fft_size=64)
+frame = cove.device.microphone.next()
+cove.device.microphone.stop()
+```
+
+```js
+await device.microphone.start({ fftSize: 64 });
+const frame = await device.microphone.next();
+await device.microphone.stop();
+```
+
+```sh
+cove call device.microphone.start '{"fftSize":64}'
+```
+
+<a id="device.microphone.next"></a>
+
+### device.microphone.next
+
+Waits for the next real-time loudness and FFT spectrum frame from an active device.microphone.start() session. Cancelling (Ctrl+C) stops the microphone.
+
+**Usage**
+
+```python
+cove.device.microphone.next(timeout=5)
+```
+
+```js
+await device.microphone.next({ timeout? })
+```
+
+```sh
+cove call device.microphone.next ['{…}']
+```
+
+**Parameters**
+
+| Parameter | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `timeout` | number | no | `5` | Maximum seconds to wait for a frame (up to 60). |
+
+**Returns**
+
+`object or null`: { level (0-1 RMS), bins (number[] normalized 0-1), timestamp (ISO 8601) }, or null on timeout.
+
+**Errors**
+
+- `invalid-input`: a parameter is missing, has the wrong type or a value it cannot take.
+- `needs-foreground`: Cove is not open on screen (for example in a widget button or a Shortcuts run in the background).
+
+Any call can also end with `capability-unavailable`, `busy`, `timeout`, `cancelled` or `native-error`: see [Errors](../concepts.md#errors).
+
+**Where it works**
+
+Only while Cove is open on screen. Not from a widget button, a widget refresh script or a Shortcuts run in the background. It gives up after 90 seconds (`timeout`).
+
+**Since**: Cove 2.60
+
+**Example**
+
+```python
+frame = cove.device.microphone.next(timeout=5)
+print(frame["level"])
+```
+
+```js
+const frame = await device.microphone.next({ timeout: 5 });
+```
+
+```sh
+cove call device.microphone.next '{"timeout":5}'
+```
+
+<a id="device.microphone.stop"></a>
+
+### device.microphone.stop
+
+Stops the active microphone analyser session and releases the audio session.
+
+**Usage**
+
+```python
+cove.device.microphone.stop()
+```
+
+```js
+await device.microphone.stop()
+```
+
+```sh
+cove call device.microphone.stop
+```
+
+**Parameters**
+
+No parameters.
+
+**Returns**
+
+Nothing (null).
+
+**Errors**
+
+Any call can also end with `capability-unavailable`, `busy`, `timeout`, `cancelled` or `native-error`: see [Errors](../concepts.md#errors).
+
+**Where it works**
+
+Anywhere: Python, Cove Node, the terminal, Shortcuts, widget buttons and refresh scripts, links. It gives up after 30 seconds (`timeout`).
+
+**Since**: Cove 2.60
+
+**Example**
+
+```python
+cove.device.microphone.stop()
+```
+
+```js
+await device.microphone.stop();
+```
+
+```sh
+cove call device.microphone.stop
+```
+
 ## device.motion.pedometer
 
 <a id="device.motion.pedometer.query"></a>
@@ -1003,6 +1474,63 @@ await device.torch.off();
 
 ```sh
 cove call device.torch.off
+```
+
+<a id="device.torch.toggle"></a>
+
+### device.torch.toggle
+
+Toggles the flashlight on or off and returns its new state.
+
+**Usage**
+
+```python
+cove.device.torch.toggle(level=1)
+```
+
+```js
+await device.torch.toggle({ level? })
+```
+
+```sh
+cove call device.torch.toggle ['{…}']
+```
+
+**Parameters**
+
+| Parameter | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `level` | number | no | `1` | Brightness when turning on, above 0 up to 1. |
+
+**Returns**
+
+`boolean`: true if the flashlight is now on, false if it is now off.
+
+**Errors**
+
+- `invalid-input`: a parameter is missing, has the wrong type or a value it cannot take.
+- `needs-foreground`: Cove is not open on screen (for example in a widget button or a Shortcuts run in the background).
+
+Any call can also end with `capability-unavailable`, `busy`, `timeout`, `cancelled` or `native-error`: see [Errors](../concepts.md#errors).
+
+**Where it works**
+
+Only while Cove is open on screen. Not from a widget button, a widget refresh script or a Shortcuts run in the background. It gives up after 30 seconds (`timeout`).
+
+**Since**: Cove 2.60
+
+**Example**
+
+```python
+is_on = cove.device.torch.toggle()
+```
+
+```js
+const isOn = await device.torch.toggle();
+```
+
+```sh
+cove call device.torch.toggle
 ```
 
 ## device.network
@@ -1760,6 +2288,60 @@ console.log(answer.status, answer.params.uuid);
 cove call device.linking.callback '{"url":"drafts://x-callback-url/create","params":{"text":"Hello"}}'
 ```
 
+<a id="device.linking.openSettings"></a>
+
+### device.linking.openSettings
+
+Opens Cove's page in the system Settings app.
+
+**Usage**
+
+```python
+cove.device.linking.open_settings()
+```
+
+```js
+await device.linking.openSettings()
+```
+
+```sh
+cove call device.linking.openSettings
+```
+
+**Parameters**
+
+No parameters.
+
+**Returns**
+
+`boolean`: Whether Settings opened.
+
+**Errors**
+
+- `needs-foreground`: Cove is not open on screen (for example in a widget button or a Shortcuts run in the background).
+
+Any call can also end with `capability-unavailable`, `busy`, `timeout`, `cancelled` or `native-error`: see [Errors](../concepts.md#errors).
+
+**Where it works**
+
+Only while Cove is open on screen. Not from a widget button, a widget refresh script or a Shortcuts run in the background. It gives up after 30 seconds (`timeout`).
+
+**Since**: Cove 2.60
+
+**Example**
+
+```python
+cove.device.linking.open_settings()
+```
+
+```js
+await device.linking.openSettings();
+```
+
+```sh
+cove call device.linking.openSettings
+```
+
 ## device.shareSheet
 
 <a id="device.shareSheet.share"></a>
@@ -1771,11 +2353,11 @@ Shows the system share sheet with text, a link and files, and waits until the us
 **Usage**
 
 ```python
-cove.device.share_sheet.share(text=None, url=None, paths=None)
+cove.device.share_sheet.share(text=None, url=None, paths=None, files=None)
 ```
 
 ```js
-await device.shareSheet.share({ text?, url?, paths? })
+await device.shareSheet.share({ text?, url?, paths?, files? })
 ```
 
 ```sh
@@ -1789,6 +2371,7 @@ cove call device.shareSheet.share ['{…}']
 | `text` | string | no |  | Text to share. |
 | `url` | string | no |  | A link to share. |
 | `paths` | path[] | no |  | Files to share: paths, relative to the program's folder unless they start with /. |
+| `files` | array | no |  | Inline files to stage and share: [{ name, base64? \| text? }]. Each entry supplies a file name plus either base64 bytes or UTF-8 text. |
 
 File paths may be absolute or relative to the program's folder.
 

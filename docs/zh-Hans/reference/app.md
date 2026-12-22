@@ -4,13 +4,27 @@
 
 查看当前设备支持哪些 Cove 功能，并管理终端程序的访问权限。
 
-共 3 个方法。在 Python 中先执行 `import cove`，再调用 `cove.app.…`。Node 用法为 `const { app } = require('cove')`。终端用法为 `cove call app.… '<json>'`。
+共 10 个方法。在 Python 中先执行 `import cove`，再调用 `cove.app.…`。Node 用法为 `const { app } = require('cove')`。终端用法为 `cove call app.… '<json>'`。
 
-## 方法
+## 常用方法
+
+- [`app.capabilities.get`](#app.capabilities.get): 查询当前设备和运行方式支持的功能，包括 SDK 版本、系统版本，以及每个方法是否可用和不可用的原因。
+- [`app.permission.check`](#app.permission.check): 静默检查某项权限的系统授权状态，不显示弹窗。
+- [`app.visibility.getState`](#app.visibility.getState): Cove 当前是否在屏幕上可见及其应用状态。
+- [`app.deepLink.getLast`](#app.deepLink.getLast): 最近一次打开 Cove 的外部 URL；如果还没有记录，则返回 null。
+
+## 所有方法
 
 - [`app.capabilities.get`](#app.capabilities.get): 查询当前设备和运行方式支持的功能，包括 SDK 版本、系统版本，以及每个方法是否可用和不可用的原因。
 - [`app.terminalAccess.list`](#app.terminalAccess.list): 查看 Cove 终端程序的访问权限，列出用户是否允许访问各类个人数据（如日历、通讯录和位置）。只有其他 Linux 程序需要此项授权。通过 Cove Python 或 Cove Node 运行的程序（使用 python3、node 或“运行”按钮）无需此项授权。
 - [`app.terminalAccess.reset`](#app.terminalAccess.reset): 清除用户对终端程序的授权决定，下次有终端程序需要访问个人数据时会再次询问。
+- [`app.permission.check`](#app.permission.check): 静默检查某项权限的系统授权状态，不显示弹窗。
+- [`app.permission.request`](#app.permission.request): 请求某项系统权限（首次会显示系统对话框），并返回是否已授予访问权限。
+- [`app.permission.clear`](#app.permission.clear): 清除已缓存的终端程序访问授权（单个权限组或全部）。
+- [`app.visibility.getState`](#app.visibility.getState): Cove 当前是否在屏幕上可见及其应用状态。
+- [`app.lifecycle.waitEvent`](#app.lifecycle.waitEvent): 等待 Cove 下一次切到前台或后台，超时则返回 null。
+- [`app.deepLink.getLast`](#app.deepLink.getLast): 最近一次打开 Cove 的外部 URL；如果还没有记录，则返回 null。
+- [`app.deepLink.waitOpen`](#app.deepLink.waitOpen): 等待下一次在 Cove 中打开的传入深度链接，超时则返回 null。
 
 ## app.capabilities
 
@@ -176,4 +190,400 @@ await app.terminalAccess.reset({ kind: 'calendar' });
 
 ```sh
 cove call app.terminalAccess.reset '{"kind":"calendar"}'
+```
+
+## app.permission
+
+<a id="app.permission.check"></a>
+
+### app.permission.check
+
+静默检查某项权限的系统授权状态，不显示弹窗。
+
+**用法**
+
+```python
+cove.app.permission.check(permission=…)
+```
+
+```js
+await app.permission.check({ permission })
+```
+
+```sh
+cove call app.permission.check '{"permission": …}'
+```
+
+**参数**
+
+| 参数 | 类型 | 必填 | 默认值 | 说明 |
+| --- | --- | --- | --- | --- |
+| `permission` | string | 是 |  | 要检查的系统权限。 可选值为 `location`, `camera`, `microphone`, `photos`, `calendar`, `reminders`, `health`, `notifications`, `alarms`, `speech`, `motion`。 |
+
+**返回值**
+
+`string`: granted、denied 或 undetermined。
+
+**错误**
+
+- `invalid-input`: 参数缺失、类型错误或值超出允许范围。
+
+任何调用也可能报 `capability-unavailable`、`busy`、`timeout`、`cancelled` 或 `native-error`。[错误](../concepts.md#errors)
+
+**可用场景**
+
+任何位置：Python、Cove Node、终端、“快捷指令”、小组件按钮与刷新脚本、链接。 超过 30 秒会报 `timeout`。
+
+**引入版本**: Cove 2.60
+
+**示例**
+
+```python
+print(cove.app.permission.check(permission="camera"))
+```
+
+```js
+console.log(await app.permission.check({ permission: 'camera' }));
+```
+
+```sh
+cove call app.permission.check '{"permission":"camera"}'
+```
+
+<a id="app.permission.request"></a>
+
+### app.permission.request
+
+请求某项系统权限（首次会显示系统对话框），并返回是否已授予访问权限。
+
+**用法**
+
+```python
+cove.app.permission.request(permission=…)
+```
+
+```js
+await app.permission.request({ permission })
+```
+
+```sh
+cove call app.permission.request '{"permission": …}'
+```
+
+**参数**
+
+| 参数 | 类型 | 必填 | 默认值 | 说明 |
+| --- | --- | --- | --- | --- |
+| `permission` | string | 是 |  | 要请求的系统权限。 可选值为 `location`, `camera`, `microphone`, `photos`, `calendar`, `reminders`, `health`, `notifications`, `alarms`, `speech`, `motion`。 |
+
+**返回值**
+
+`boolean`: 已授予访问权限时为 true，否则为 false。
+
+**错误**
+
+- `invalid-input`: 参数缺失、类型错误或值超出允许范围。
+- `needs-foreground`: Cove 未在前台，例如通过小组件按钮或在后台运行的快捷指令调用时。
+
+任何调用也可能报 `capability-unavailable`、`busy`、`timeout`、`cancelled` 或 `native-error`。[错误](../concepts.md#errors)
+
+**可用场景**
+
+会在屏幕上显示内容，因此 Cove 必须处于打开状态：使用 Cove 期间，可在 Cove Node、Python 和终端中调用。无法通过小组件按钮、小组件刷新脚本或在后台运行的“快捷指令”调用。 超过 600 秒会报 `timeout`。
+
+**引入版本**: Cove 2.60
+
+**示例**
+
+```python
+if cove.app.permission.request(permission="notifications"):
+    print("Allowed")
+```
+
+```js
+if (await app.permission.request({ permission: 'notifications' })) console.log('Allowed');
+```
+
+```sh
+cove call app.permission.request '{"permission":"notifications"}'
+```
+
+<a id="app.permission.clear"></a>
+
+### app.permission.clear
+
+清除已缓存的终端程序访问授权（单个权限组或全部）。
+
+**用法**
+
+```python
+cove.app.permission.clear(permission=None)
+```
+
+```js
+await app.permission.clear({ permission? })
+```
+
+```sh
+cove call app.permission.clear ['{…}']
+```
+
+**参数**
+
+| 参数 | 类型 | 必填 | 默认值 | 说明 |
+| --- | --- | --- | --- | --- |
+| `permission` | string | 否 |  | 仅清除此权限组；省略时清除所有已缓存的终端访问授权决定。 |
+
+**返回值**
+
+无返回内容（null）。
+
+**错误**
+
+- `invalid-input`: 参数缺失、类型错误或值超出允许范围。
+
+任何调用也可能报 `capability-unavailable`、`busy`、`timeout`、`cancelled` 或 `native-error`。[错误](../concepts.md#errors)
+
+**可用场景**
+
+任何位置：Python、Cove Node、终端、“快捷指令”、小组件按钮与刷新脚本、链接。 超过 30 秒会报 `timeout`。
+
+**引入版本**: Cove 2.60
+
+**示例**
+
+```python
+cove.app.permission.clear()
+```
+
+```js
+await app.permission.clear();
+```
+
+```sh
+cove call app.permission.clear
+```
+
+## app.visibility
+
+<a id="app.visibility.getState"></a>
+
+### app.visibility.getState
+
+Cove 当前是否在屏幕上可见及其应用状态。
+
+**用法**
+
+```python
+cove.app.visibility.get_state()
+```
+
+```js
+await app.visibility.getState()
+```
+
+```sh
+cove call app.visibility.getState
+```
+
+**参数**
+
+无参数。
+
+**返回值**
+
+`object`: { visible: boolean, state: active | inactive | background }。
+
+**错误**
+
+任何调用也可能报 `capability-unavailable`、`busy`、`timeout`、`cancelled` 或 `native-error`。[错误](../concepts.md#errors)
+
+**可用场景**
+
+任何位置：Python、Cove Node、终端、“快捷指令”、小组件按钮与刷新脚本、链接。 超过 30 秒会报 `timeout`。
+
+**引入版本**: Cove 2.60
+
+**示例**
+
+```python
+print(cove.app.visibility.get_state())
+```
+
+```js
+console.log(await app.visibility.getState());
+```
+
+```sh
+cove call app.visibility.getState
+```
+
+## app.lifecycle
+
+<a id="app.lifecycle.waitEvent"></a>
+
+### app.lifecycle.waitEvent
+
+等待 Cove 下一次切到前台或后台，超时则返回 null。
+
+**用法**
+
+```python
+cove.app.lifecycle.wait_event(timeout=60)
+```
+
+```js
+await app.lifecycle.waitEvent({ timeout? })
+```
+
+```sh
+cove call app.lifecycle.waitEvent ['{…}']
+```
+
+**参数**
+
+| 参数 | 类型 | 必填 | 默认值 | 说明 |
+| --- | --- | --- | --- | --- |
+| `timeout` | number | 否 | `60` | 最长等待秒数（最多 3000）。 |
+
+**返回值**
+
+`object 或 null`: { event: foreground | background, timestamp (ISO 8601) }，超时则返回 null。
+
+**错误**
+
+- `invalid-input`: 参数缺失、类型错误或值超出允许范围。
+
+任何调用也可能报 `capability-unavailable`、`busy`、`timeout`、`cancelled` 或 `native-error`。[错误](../concepts.md#errors)
+
+**可用场景**
+
+任何位置：Python、Cove Node、终端、“快捷指令”、小组件按钮与刷新脚本、链接。 超过 3600 秒会报 `timeout`。
+
+**引入版本**: Cove 2.60
+
+**示例**
+
+```python
+ev = cove.app.lifecycle.wait_event(timeout=30)
+print(ev)
+```
+
+```js
+const ev = await app.lifecycle.waitEvent({ timeout: 30 });
+```
+
+```sh
+cove call app.lifecycle.waitEvent '{"timeout":30}'
+```
+
+## app.deepLink
+
+<a id="app.deepLink.getLast"></a>
+
+### app.deepLink.getLast
+
+最近一次打开 Cove 的外部 URL；如果还没有记录，则返回 null。
+
+**用法**
+
+```python
+cove.app.deep_link.get_last()
+```
+
+```js
+await app.deepLink.getLast()
+```
+
+```sh
+cove call app.deepLink.getLast
+```
+
+**参数**
+
+无参数。
+
+**返回值**
+
+`object 或 null`: { url, scheme, host, path, queryParams }，或 null。
+
+**错误**
+
+任何调用也可能报 `capability-unavailable`、`busy`、`timeout`、`cancelled` 或 `native-error`。[错误](../concepts.md#errors)
+
+**可用场景**
+
+任何位置：Python、Cove Node、终端、“快捷指令”、小组件按钮与刷新脚本、链接。 超过 30 秒会报 `timeout`。
+
+**引入版本**: Cove 2.60
+
+**示例**
+
+```python
+print(cove.app.deep_link.get_last())
+```
+
+```js
+console.log(await app.deepLink.getLast());
+```
+
+```sh
+cove call app.deepLink.getLast
+```
+
+<a id="app.deepLink.waitOpen"></a>
+
+### app.deepLink.waitOpen
+
+等待下一次在 Cove 中打开的传入深度链接，超时则返回 null。
+
+**用法**
+
+```python
+cove.app.deep_link.wait_open(timeout=60)
+```
+
+```js
+await app.deepLink.waitOpen({ timeout? })
+```
+
+```sh
+cove call app.deepLink.waitOpen ['{…}']
+```
+
+**参数**
+
+| 参数 | 类型 | 必填 | 默认值 | 说明 |
+| --- | --- | --- | --- | --- |
+| `timeout` | number | 否 | `60` | 最长等待秒数（最多 3000）。 |
+
+**返回值**
+
+`object 或 null`: { url, scheme, host, path, queryParams }，超时则返回 null。
+
+**错误**
+
+- `invalid-input`: 参数缺失、类型错误或值超出允许范围。
+
+任何调用也可能报 `capability-unavailable`、`busy`、`timeout`、`cancelled` 或 `native-error`。[错误](../concepts.md#errors)
+
+**可用场景**
+
+任何位置：Python、Cove Node、终端、“快捷指令”、小组件按钮与刷新脚本、链接。 超过 3600 秒会报 `timeout`。
+
+**引入版本**: Cove 2.60
+
+**示例**
+
+```python
+link = cove.app.deep_link.wait_open(timeout=30)
+print(link)
+```
+
+```js
+const link = await app.deepLink.waitOpen({ timeout: 30 });
+```
+
+```sh
+cove call app.deepLink.waitOpen '{"timeout":30}'
 ```

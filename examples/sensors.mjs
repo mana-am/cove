@@ -8,7 +8,7 @@ async function step(name, part) {
   try {
     await part();
   } catch (error) {
-    if (!(error instanceof CoveError) || !['capability-unavailable', 'needs-foreground', 'permission-denied'].includes(error.code)) throw error;
+    if (!(error instanceof CoveError)) throw error;
     console.log(`${name}: not available here (${error.code}): ${error.message}`);
   }
 }

@@ -19,6 +19,8 @@ A script that prints "Rainy, 12 °C in Hangzhou", the next three days, and the t
 Save it as `Scripts/weather.py`.
 
 ```python
+from datetime import datetime
+
 import cove
 
 here = cove.pim.location.get_current(accuracy="hundredMeters")
@@ -32,7 +34,7 @@ print(f"{now['description']}, {now['temperature']:.0f} °C in {city}")
 
 forecast = cove.pim.weather.get_daily(latitude=lat, longitude=lon, days=3)
 for day in forecast["days"]:
-    print(f"{day['date'][:10]}  {day['lowTemperature']:.0f} to {day['highTemperature']:.0f} °C, "
+    print(f"{datetime.fromisoformat(day['date']).astimezone():%Y-%m-%d}  {day['lowTemperature']:.0f} to {day['highTemperature']:.0f} °C, "
           f"{day['precipitationChance']:.0%} rain")
 print("Weather:", now["attribution"]["serviceName"], now["attribution"]["legalPageURL"])
 
@@ -68,7 +70,7 @@ console.log(`${now.description}, ${Math.round(now.temperature)} °C in ${city}`)
 
 const forecast = await pim.weather.getDaily({ latitude, longitude, days: 3 });
 for (const day of forecast.days) {
-  console.log(`${day.date.slice(0, 10)}  ${Math.round(day.lowTemperature)} to ${Math.round(day.highTemperature)} °C, ${Math.round(day.precipitationChance * 100)}% rain`);
+  console.log(`${new Date(day.date).toLocaleDateString('en-CA')}  ${Math.round(day.lowTemperature)} to ${Math.round(day.highTemperature)} °C, ${Math.round(day.precipitationChance * 100)}% rain`);
 }
 console.log('Weather:', now.attribution.serviceName, now.attribution.legalPageURL);
 

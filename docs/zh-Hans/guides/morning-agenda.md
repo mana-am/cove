@@ -62,7 +62,7 @@ print(body)
 import { pim, extension } from 'cove';
 
 const today = new Date();
-const day = (d) => d.toISOString().slice(0, 10);
+const day = (d) => d.toLocaleDateString('en-CA'); // YYYY-MM-DD, local time
 const tomorrow = new Date(today.getTime() + 24 * 60 * 60 * 1000);
 
 const events = await pim.calendar.getEvents({ startDate: day(today), endDate: day(tomorrow) });
@@ -80,8 +80,6 @@ await extension.notification.send({ title, body, id: 'morning-agenda' });
 console.log(title);
 console.log(body);
 ```
-
-`toISOString()` 返回 UTC 日期。接近午夜时，这个日期可能与当地日期不同。如果需要按当地日期查询，可以用 `getFullYear()`、`getMonth()` 和 `getDate()` 来拼出日期。
 
 ## 先在 Cove 中运行一次
 

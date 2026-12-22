@@ -4,18 +4,18 @@
 
 查看设备型号、电池和网络信息，触发振动，读取传感器，打开链接和共享内容。
 
-共 31 个方法。在 Python 中先执行 `import cove`，再调用 `cove.device.…`。Node 用法为 `const { device } = require('cove')`。终端用法为 `cove call device.… '<json>'`。
+共 41 个方法。在 Python 中先执行 `import cove`，再调用 `cove.device.…`。Node 用法为 `const { device } = require('cove')`。终端用法为 `cove call device.… '<json>'`。
 
 ## 常用方法
 
-- [`device.deviceInfo.getInfo`](#device.deviceInfo.getInfo): 获取设备型号、系统版本、电池信息、低电量模式、深色模式、屏幕尺寸、语言和时区。
+- [`device.deviceInfo.getInfo`](#device.deviceInfo.getInfo): 获取设备信息：名称、型号、系统版本、电量、低电量模式、深色模式、辅助功能、性能等级、屏幕尺寸、语言和时区。
 - [`device.haptics.impact`](#device.haptics.impact): 产生一次可感知的触感反馈。
-- [`device.shareSheet.share`](#device.shareSheet.share): 在系统共享面板中显示文本、链接和文件，等待用户选择操作或关闭面板。
+- [`device.shareSheet.share`](#device.shareSheet.share): 显示包含文本、链接和文件的系统共享表单，并等待用户选择操作或关闭表单。
 - [`device.linking.openURL`](#device.linking.openURL): 用能处理该链接的 App 打开它。例如 Safari 处理 https，“邮件”处理 mailto，“电话”处理 tel，“信息”处理 sms，“地图”处理 maps，“快捷指令”处理 shortcuts，也支持其他 App 自有的 URL 方案。
 
 ## 所有方法
 
-- [`device.deviceInfo.getInfo`](#device.deviceInfo.getInfo): 获取设备型号、系统版本、电池信息、低电量模式、深色模式、屏幕尺寸、语言和时区。
+- [`device.deviceInfo.getInfo`](#device.deviceInfo.getInfo): 获取设备信息：名称、型号、系统版本、电量、低电量模式、深色模式、辅助功能、性能等级、屏幕尺寸、语言和时区。
 - [`device.haptics.impact`](#device.haptics.impact): 产生一次可感知的触感反馈。
 - [`device.haptics.notification`](#device.haptics.notification): 播放系统用于提示成功、警告或错误的振动。
 - [`device.haptics.selection`](#device.haptics.selection): 播放系统在选项变化时使用的轻微触感反馈。
@@ -25,12 +25,21 @@
 - [`device.screen.getOrientation`](#device.screen.getOrientation): 获取 Cove 窗口的朝向。
 - [`device.motion.isAvailable`](#device.motion.isAvailable): 检查此设备是否有指定的运动传感器。
 - [`device.motion.read`](#device.motion.read): 在指定时段内采集运动传感器的数据并返回样本。首次使用 altitude 时会请求“运动与健身”权限。
+- [`device.motion.waitShake`](#device.motion.waitShake): 等待用户物理摇晃设备（基于去抖动的加速度计峰值检测），超时则返回 null。
+- [`device.magnetometer.isAvailable`](#device.magnetometer.isAvailable): 判断此设备是否配备磁力计传感器。
+- [`device.magnetometer.read`](#device.magnetometer.read): 在短时间内从磁力计记录磁场采样数据。
+- [`device.volume.get`](#device.volume.get): 获取当前系统输出音量，范围为 0 到 1。
+- [`device.volume.waitChange`](#device.volume.waitChange): 等待系统输出音量的下一次变化（例如按下实体音量键），超时则返回 null。
+- [`device.microphone.start`](#device.microphone.start): 启动实时麦克风分析器，在设备本地计算 RMS 响度和归一化 FFT 频段（绝不保存原始音频）。空闲超时、退到后台或按下 Ctrl+C 时自动停止。
+- [`device.microphone.next`](#device.microphone.next): 等待活动中的 device.microphone.start() 会话返回下一帧实时响度和 FFT 频谱数据。取消（Ctrl+C）会停止麦克风。
+- [`device.microphone.stop`](#device.microphone.stop): 停止活动中的麦克风分析器会话并释放音频会话。
 - [`device.motion.pedometer.query`](#device.motion.pedometer.query): 查询设备在指定时段内记录的步数、距离和楼层数，最多可查最近 7 天。首次使用时会请求“运动与健身”权限。
 - [`device.compass.isAvailable`](#device.compass.isAvailable): 检查此设备是否有指南针。
 - [`device.compass.getHeading`](#device.compass.getHeading): 获取设备顶部所指的方向，无需授权。
 - [`device.torch.isAvailable`](#device.torch.isAvailable): 检查此设备是否有手电筒。
 - [`device.torch.on`](#device.torch.on): 打开手电筒。
 - [`device.torch.off`](#device.torch.off): 关闭手电筒。
+- [`device.torch.toggle`](#device.torch.toggle): 切换手电筒开关并返回新状态。
 - [`device.network.getStatus`](#device.network.getStatus): 检查设备是否联网及其连接方式。
 - [`device.locale.getAll`](#device.locale.getAll): 获取用户的语言与地区设置。
 - [`device.haptics.playPattern`](#device.haptics.playPattern): 通过 Core Haptics 播放由短促触感和持续振动组成的序列。仅限 iPhone。
@@ -45,7 +54,8 @@
 - [`device.linking.canOpenURL`](#device.linking.canOpenURL): 检查此设备上是否有 App 能打开链接。仅可检查常用方案，包括 https、mailto、tel、sms、maps、shortcuts 和部分热门 App 的方案。其他方案会返回 false，仍可通过 openURL 打开。
 - [`device.linking.openInApp`](#device.linking.openInApp): 在 Cove 内使用 Safari 显示网页，等待用户关闭页面。
 - [`device.linking.callback`](#device.linking.callback): 通过 x-callback-url 调用另一个 App 并等待回应。Cove 会添加指向自身的 x-success、x-error 和 x-cancel 回调链接，再打开目标链接，并在对方 App 打开任一回调链接时返回。
-- [`device.shareSheet.share`](#device.shareSheet.share): 在系统共享面板中显示文本、链接和文件，等待用户选择操作或关闭面板。
+- [`device.linking.openSettings`](#device.linking.openSettings): 在系统“设置”App 中打开 Cove 的页面。
+- [`device.shareSheet.share`](#device.shareSheet.share): 显示包含文本、链接和文件的系统共享表单，并等待用户选择操作或关闭表单。
 
 ## device.deviceInfo
 
@@ -53,7 +63,7 @@
 
 ### device.deviceInfo.getInfo
 
-获取设备型号、系统版本、电池信息、低电量模式、深色模式、屏幕尺寸、语言和时区。
+获取设备信息：名称、型号、系统版本、电量、低电量模式、深色模式、辅助功能、性能等级、屏幕尺寸、语言和时区。
 
 **用法**
 
@@ -75,7 +85,7 @@ cove call device.deviceInfo.getInfo
 
 **返回值**
 
-`object`: { model, systemName, systemVersion, batteryLevel (0–1，未知时为 -1), batteryState (unknown | unplugged | charging | full), isLowPowerMode, isDarkMode, screenWidth, screenHeight, screenScale, locale, timeZone }
+`object`: { name, model, systemName, systemVersion, batteryLevel (0-1，未知时为 -1), batteryState (unknown | unplugged | charging | full), isLowPowerMode, isDarkMode, isReduceMotionEnabled, preferredContentSizeCategory, performanceTier (high | balanced | low | critical), screenWidth, screenHeight, screenScale, windowWidth, windowHeight, locale, timeZone }
 
 **错误**
 
@@ -669,6 +679,467 @@ const samples = await device.motion.read({ sensor: 'gyroscope', duration: 2 });
 cove call device.motion.read '{"sensor":"accelerometer"}' | jq length
 ```
 
+<a id="device.motion.waitShake"></a>
+
+### device.motion.waitShake
+
+等待用户物理摇晃设备（基于去抖动的加速度计峰值检测），超时则返回 null。
+
+**用法**
+
+```python
+cove.device.motion.wait_shake(timeout=60, threshold=2.2)
+```
+
+```js
+await device.motion.waitShake({ timeout?, threshold? })
+```
+
+```sh
+cove call device.motion.waitShake ['{…}']
+```
+
+**参数**
+
+| 参数 | 类型 | 必填 | 默认值 | 说明 |
+| --- | --- | --- | --- | --- |
+| `timeout` | number | 否 | `60` | 最长等待秒数（最多 3000 秒）。 |
+| `threshold` | number | 否 | `2.2` | 加速度幅值阈值，单位为 g（1.2 到 10.0）。 |
+
+**返回值**
+
+`object 或 null`: { magnitude (g), timestamp (ISO 8601) }，超时则返回 null。
+
+**错误**
+
+- `invalid-input`: 参数缺失、类型错误或值超出允许范围。
+- `needs-foreground`: Cove 未在前台，例如通过小组件按钮或在后台运行的快捷指令调用时。
+
+任何调用也可能报 `capability-unavailable`、`busy`、`timeout`、`cancelled` 或 `native-error`。[错误](../concepts.md#errors)
+
+**可用场景**
+
+只能在 Cove 位于前台时使用。小组件按钮、小组件刷新脚本和后台快捷指令无法调用。 超过 3600 秒会报 `timeout`。
+
+**引入版本**: Cove 2.60
+
+**示例**
+
+```python
+shake = cove.device.motion.wait_shake(timeout=15)
+print(shake)
+```
+
+```js
+const shake = await device.motion.waitShake({ timeout: 15 });
+```
+
+```sh
+cove call device.motion.waitShake '{"timeout":15}'
+```
+
+## device.magnetometer
+
+<a id="device.magnetometer.isAvailable"></a>
+
+### device.magnetometer.isAvailable
+
+判断此设备是否配备磁力计传感器。
+
+**用法**
+
+```python
+cove.device.magnetometer.is_available()
+```
+
+```js
+await device.magnetometer.isAvailable()
+```
+
+```sh
+cove call device.magnetometer.isAvailable
+```
+
+**参数**
+
+无参数。
+
+**返回值**
+
+`boolean`
+
+**错误**
+
+任何调用也可能报 `capability-unavailable`、`busy`、`timeout`、`cancelled` 或 `native-error`。[错误](../concepts.md#errors)
+
+**可用场景**
+
+任何位置：Python、Cove Node、终端、“快捷指令”、小组件按钮与刷新脚本、链接。 超过 30 秒会报 `timeout`。
+
+**引入版本**: Cove 2.60
+
+**示例**
+
+```python
+print(cove.device.magnetometer.is_available())
+```
+
+```js
+console.log(await device.magnetometer.isAvailable());
+```
+
+```sh
+cove call device.magnetometer.isAvailable
+```
+
+<a id="device.magnetometer.read"></a>
+
+### device.magnetometer.read
+
+在短时间内从磁力计记录磁场采样数据。
+
+**用法**
+
+```python
+cove.device.magnetometer.read(duration=1, interval=0.1)
+```
+
+```js
+await device.magnetometer.read({ duration?, interval? })
+```
+
+```sh
+cove call device.magnetometer.read ['{…}']
+```
+
+**参数**
+
+| 参数 | 类型 | 必填 | 默认值 | 说明 |
+| --- | --- | --- | --- | --- |
+| `duration` | number | 否 | `1` | 记录时长，单位为秒（最多 60 秒）。 |
+| `interval` | number | 否 | `0.1` | 采样间隔秒数，至少为 0.01。 |
+
+**返回值**
+
+`array`: [{ time, x, y, z }]，单位为微特斯拉。
+
+**错误**
+
+- `invalid-input`: 参数缺失、类型错误或值超出允许范围。
+- `needs-foreground`: Cove 未在前台，例如通过小组件按钮或在后台运行的快捷指令调用时。
+
+任何调用也可能报 `capability-unavailable`、`busy`、`timeout`、`cancelled` 或 `native-error`。[错误](../concepts.md#errors)
+
+**可用场景**
+
+只能在 Cove 位于前台时使用。小组件按钮、小组件刷新脚本和后台快捷指令无法调用。 超过 90 秒会报 `timeout`。
+
+**引入版本**: Cove 2.60
+
+**示例**
+
+```python
+samples = cove.device.magnetometer.read(duration=1)
+print(samples[0] if samples else None)
+```
+
+```js
+const samples = await device.magnetometer.read({ duration: 1 });
+```
+
+```sh
+cove call device.magnetometer.read '{"duration":1}'
+```
+
+## device.volume
+
+<a id="device.volume.get"></a>
+
+### device.volume.get
+
+获取当前系统输出音量，范围为 0 到 1。
+
+**用法**
+
+```python
+cove.device.volume.get()
+```
+
+```js
+await device.volume.get()
+```
+
+```sh
+cove call device.volume.get
+```
+
+**参数**
+
+无参数。
+
+**返回值**
+
+`number`
+
+**错误**
+
+任何调用也可能报 `capability-unavailable`、`busy`、`timeout`、`cancelled` 或 `native-error`。[错误](../concepts.md#errors)
+
+**可用场景**
+
+任何位置：Python、Cove Node、终端、“快捷指令”、小组件按钮与刷新脚本、链接。 超过 30 秒会报 `timeout`。
+
+**引入版本**: Cove 2.60
+
+**示例**
+
+```python
+print(cove.device.volume.get())
+```
+
+```js
+console.log(await device.volume.get());
+```
+
+```sh
+cove call device.volume.get
+```
+
+<a id="device.volume.waitChange"></a>
+
+### device.volume.waitChange
+
+等待系统输出音量的下一次变化（例如按下实体音量键），超时则返回 null。
+
+**用法**
+
+```python
+cove.device.volume.wait_change(timeout=60)
+```
+
+```js
+await device.volume.waitChange({ timeout? })
+```
+
+```sh
+cove call device.volume.waitChange ['{…}']
+```
+
+**参数**
+
+| 参数 | 类型 | 必填 | 默认值 | 说明 |
+| --- | --- | --- | --- | --- |
+| `timeout` | number | 否 | `60` | 最长等待秒数（最多 3000 秒）。 |
+
+**返回值**
+
+`object 或 null`: { volume (0-1), previous (0-1), timestamp (ISO 8601) }，超时则返回 null。
+
+**错误**
+
+- `invalid-input`: 参数缺失、类型错误或值超出允许范围。
+- `needs-foreground`: Cove 未在前台，例如通过小组件按钮或在后台运行的快捷指令调用时。
+
+任何调用也可能报 `capability-unavailable`、`busy`、`timeout`、`cancelled` 或 `native-error`。[错误](../concepts.md#errors)
+
+**可用场景**
+
+只能在 Cove 位于前台时使用。小组件按钮、小组件刷新脚本和后台快捷指令无法调用。 超过 3600 秒会报 `timeout`。
+
+**引入版本**: Cove 2.60
+
+**示例**
+
+```python
+change = cove.device.volume.wait_change(timeout=15)
+print(change)
+```
+
+```js
+const change = await device.volume.waitChange({ timeout: 15 });
+```
+
+```sh
+cove call device.volume.waitChange '{"timeout":15}'
+```
+
+## device.microphone
+
+<a id="device.microphone.start"></a>
+
+### device.microphone.start
+
+启动实时麦克风分析器，在设备本地计算 RMS 响度和归一化 FFT 频段（绝不保存原始音频）。空闲超时、退到后台或按下 Ctrl+C 时自动停止。
+
+**用法**
+
+```python
+cove.device.microphone.start(fft_size=64, smoothing=0.8, fps=30, timeout=300)
+```
+
+```js
+await device.microphone.start({ fftSize?, smoothing?, fps?, timeout? })
+```
+
+```sh
+cove call device.microphone.start ['{…}']
+```
+
+**参数**
+
+| 参数 | 类型 | 必填 | 默认值 | 说明 |
+| --- | --- | --- | --- | --- |
+| `fftSize` (Python `fft_size`) | number | 否 | `64` | FFT 窗口大小（32 到 2048 之间的 2 的幂；频段数为其一半）。 |
+| `smoothing` | number | 否 | `0.8` | 指数平滑系数，范围为 0 到 0.99。 |
+| `fps` | number | 否 | `30` | 每秒最大分析帧数（1 到 60）。 |
+| `timeout` | number | 否 | `300` | 未调用 next() 时自动停止麦克风前的空闲秒数（1 到 3600）。 |
+
+**返回值**
+
+`object`: { sessionId, fftSize, binCount, sampleRate }。
+
+**错误**
+
+- `invalid-input`: 参数缺失、类型错误或值超出允许范围。
+- `permission-denied`: 用户未授予麦克风权限，可在“设置”›“App”›“Cove”中更改。
+- `needs-foreground`: Cove 未在前台，例如通过小组件按钮或在后台运行的快捷指令调用时。
+
+任何调用也可能报 `capability-unavailable`、`busy`、`timeout`、`cancelled` 或 `native-error`。[错误](../concepts.md#errors)
+
+**可用场景**
+
+只能在 Cove 位于前台时使用。小组件按钮、小组件刷新脚本和后台快捷指令无法调用。 首次调用会请求麦克风权限，请先在 Cove 打开时调用一次。 终端中的程序（`cove call`、Python 及其他 Linux 程序）需要在 Cove 中进行一次“允许”授权；Cove Node 则不需要。 超过 30 秒会报 `timeout`。
+
+**引入版本**: Cove 2.60
+
+**示例**
+
+```python
+cove.device.microphone.start(fft_size=64)
+frame = cove.device.microphone.next()
+cove.device.microphone.stop()
+```
+
+```js
+await device.microphone.start({ fftSize: 64 });
+const frame = await device.microphone.next();
+await device.microphone.stop();
+```
+
+```sh
+cove call device.microphone.start '{"fftSize":64}'
+```
+
+<a id="device.microphone.next"></a>
+
+### device.microphone.next
+
+等待活动中的 device.microphone.start() 会话返回下一帧实时响度和 FFT 频谱数据。取消（Ctrl+C）会停止麦克风。
+
+**用法**
+
+```python
+cove.device.microphone.next(timeout=5)
+```
+
+```js
+await device.microphone.next({ timeout? })
+```
+
+```sh
+cove call device.microphone.next ['{…}']
+```
+
+**参数**
+
+| 参数 | 类型 | 必填 | 默认值 | 说明 |
+| --- | --- | --- | --- | --- |
+| `timeout` | number | 否 | `5` | 等待一帧的最长秒数（最多 60 秒）。 |
+
+**返回值**
+
+`object 或 null`: { level (0-1 RMS), bins (number[] 归一化到 0-1), timestamp (ISO 8601) }，超时则返回 null。
+
+**错误**
+
+- `invalid-input`: 参数缺失、类型错误或值超出允许范围。
+- `needs-foreground`: Cove 未在前台，例如通过小组件按钮或在后台运行的快捷指令调用时。
+
+任何调用也可能报 `capability-unavailable`、`busy`、`timeout`、`cancelled` 或 `native-error`。[错误](../concepts.md#errors)
+
+**可用场景**
+
+只能在 Cove 位于前台时使用。小组件按钮、小组件刷新脚本和后台快捷指令无法调用。 超过 90 秒会报 `timeout`。
+
+**引入版本**: Cove 2.60
+
+**示例**
+
+```python
+frame = cove.device.microphone.next(timeout=5)
+print(frame["level"])
+```
+
+```js
+const frame = await device.microphone.next({ timeout: 5 });
+```
+
+```sh
+cove call device.microphone.next '{"timeout":5}'
+```
+
+<a id="device.microphone.stop"></a>
+
+### device.microphone.stop
+
+停止活动中的麦克风分析器会话并释放音频会话。
+
+**用法**
+
+```python
+cove.device.microphone.stop()
+```
+
+```js
+await device.microphone.stop()
+```
+
+```sh
+cove call device.microphone.stop
+```
+
+**参数**
+
+无参数。
+
+**返回值**
+
+无返回内容（null）。
+
+**错误**
+
+任何调用也可能报 `capability-unavailable`、`busy`、`timeout`、`cancelled` 或 `native-error`。[错误](../concepts.md#errors)
+
+**可用场景**
+
+任何位置：Python、Cove Node、终端、“快捷指令”、小组件按钮与刷新脚本、链接。 超过 30 秒会报 `timeout`。
+
+**引入版本**: Cove 2.60
+
+**示例**
+
+```python
+cove.device.microphone.stop()
+```
+
+```js
+await device.microphone.stop();
+```
+
+```sh
+cove call device.microphone.stop
+```
+
 ## device.motion.pedometer
 
 <a id="device.motion.pedometer.query"></a>
@@ -1003,6 +1474,63 @@ await device.torch.off();
 
 ```sh
 cove call device.torch.off
+```
+
+<a id="device.torch.toggle"></a>
+
+### device.torch.toggle
+
+切换手电筒开关并返回新状态。
+
+**用法**
+
+```python
+cove.device.torch.toggle(level=1)
+```
+
+```js
+await device.torch.toggle({ level? })
+```
+
+```sh
+cove call device.torch.toggle ['{…}']
+```
+
+**参数**
+
+| 参数 | 类型 | 必填 | 默认值 | 说明 |
+| --- | --- | --- | --- | --- |
+| `level` | number | 否 | `1` | 开启时的亮度，大于 0 且最高为 1。 |
+
+**返回值**
+
+`boolean`: 如果手电筒当前已开启则返回 true，已关闭则返回 false。
+
+**错误**
+
+- `invalid-input`: 参数缺失、类型错误或值超出允许范围。
+- `needs-foreground`: Cove 未在前台，例如通过小组件按钮或在后台运行的快捷指令调用时。
+
+任何调用也可能报 `capability-unavailable`、`busy`、`timeout`、`cancelled` 或 `native-error`。[错误](../concepts.md#errors)
+
+**可用场景**
+
+只能在 Cove 位于前台时使用。小组件按钮、小组件刷新脚本和后台快捷指令无法调用。 超过 30 秒会报 `timeout`。
+
+**引入版本**: Cove 2.60
+
+**示例**
+
+```python
+is_on = cove.device.torch.toggle()
+```
+
+```js
+const isOn = await device.torch.toggle();
+```
+
+```sh
+cove call device.torch.toggle
 ```
 
 ## device.network
@@ -1760,22 +2288,76 @@ console.log(answer.status, answer.params.uuid);
 cove call device.linking.callback '{"url":"drafts://x-callback-url/create","params":{"text":"Hello"}}'
 ```
 
+<a id="device.linking.openSettings"></a>
+
+### device.linking.openSettings
+
+在系统“设置”App 中打开 Cove 的页面。
+
+**用法**
+
+```python
+cove.device.linking.open_settings()
+```
+
+```js
+await device.linking.openSettings()
+```
+
+```sh
+cove call device.linking.openSettings
+```
+
+**参数**
+
+无参数。
+
+**返回值**
+
+`boolean`: 是否成功打开“设置”。
+
+**错误**
+
+- `needs-foreground`: Cove 未在前台，例如通过小组件按钮或在后台运行的快捷指令调用时。
+
+任何调用也可能报 `capability-unavailable`、`busy`、`timeout`、`cancelled` 或 `native-error`。[错误](../concepts.md#errors)
+
+**可用场景**
+
+只能在 Cove 位于前台时使用。小组件按钮、小组件刷新脚本和后台快捷指令无法调用。 超过 30 秒会报 `timeout`。
+
+**引入版本**: Cove 2.60
+
+**示例**
+
+```python
+cove.device.linking.open_settings()
+```
+
+```js
+await device.linking.openSettings();
+```
+
+```sh
+cove call device.linking.openSettings
+```
+
 ## device.shareSheet
 
 <a id="device.shareSheet.share"></a>
 
 ### device.shareSheet.share
 
-在系统共享面板中显示文本、链接和文件，等待用户选择操作或关闭面板。
+显示包含文本、链接和文件的系统共享表单，并等待用户选择操作或关闭表单。
 
 **用法**
 
 ```python
-cove.device.share_sheet.share(text=None, url=None, paths=None)
+cove.device.share_sheet.share(text=None, url=None, paths=None, files=None)
 ```
 
 ```js
-await device.shareSheet.share({ text?, url?, paths? })
+await device.shareSheet.share({ text?, url?, paths?, files? })
 ```
 
 ```sh
@@ -1788,13 +2370,14 @@ cove call device.shareSheet.share ['{…}']
 | --- | --- | --- | --- | --- |
 | `text` | string | 否 |  | 要共享的文本。 |
 | `url` | string | 否 |  | 要共享的链接。 |
-| `paths` | 路径[] | 否 |  | 要共享的文件路径。以 / 开头的是绝对路径，其余相对于程序所在文件夹。 |
+| `paths` | 路径[] | 否 |  | 要共享的文件：路径除非以 / 开头，否则相对于程序所在文件夹。 |
+| `files` | array | 否 |  | 要暂存并共享的内联文件：[{ name, base64? \| text? }]。每项提供文件名，以及 base64 字节数据或 UTF-8 文本中的一项。 |
 
 文件路径可以是绝对路径，也可以相对于程序所在文件夹。
 
 **返回值**
 
-`object 或 null`: 用户完成共享时返回 { completed: true, activityType }。activityType 是所选操作的名称，例如 com.apple.UIKit.activity.CopyToPasteboard，也可能为 null。用户关闭面板时返回 null。
+`object 或 null`: 用户完成共享时返回 { completed: true, activityType }（activityType 表示用户所选的操作，例如 com.apple.UIKit.activity.CopyToPasteboard，可能为 null）；用户关闭表单时返回 null。
 
 **错误**
 

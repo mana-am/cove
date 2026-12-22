@@ -16,8 +16,8 @@ try {
     };`,
   });
 } catch (error) {
-  if (!(error instanceof CoveError) || !['native-error', 'timeout'].includes(error.code)) throw error;
-  console.log(`Could not load ${url} (offline?): ${error.message}`);
+  if (!(error instanceof CoveError)) throw error;
+  console.log(`Could not load ${url} (${error.code}): ${error.message}`);
   process.exit(0);
 }
 console.log(`Title: ${page.title}`);
@@ -29,10 +29,18 @@ if (!status.available) {
   console.log(`No summary: the on-device model is not available here. ${status.message}`);
   process.exit(0);
 }
-const summary = await ai.local.generate({
-  prompt: page.text.slice(0, 8000),
-  instructions: 'Summarize the text in two short sentences.',
-  temperature: 0,
-});
+let summary;
+try {
+  summary = await ai.local.generate({
+    prompt: page.text.slice(0, 8000),
+    instructions: 'Summarize the text in two short sentences.',
+    temperature: 0,
+  });
+} catch (error) {
+  // For example busy: the model is answering someone else; run it again in a moment.
+  if (!(error instanceof CoveError)) throw error;
+  console.log(`No summary (${error.code}): ${error.message}`);
+  process.exit(0);
+}
 await data.clipboard.write({ text: summary });
 console.log(`\nSummary (copied):\n${summary}`);

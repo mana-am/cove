@@ -9,12 +9,13 @@ crumb: media
 
 Pick and save photos, take pictures, read text and codes in images, speak, listen, play and record sound.
 
-29 methods. Python: `import cove`, then `cove.media.…`. Node: `const { media } = require('cove')`. Terminal: `cove call media.… '<json>'`.
+55 methods. Python: `import cove`, then `cove.media.…`. Node: `const { media } = require('cove')`. Terminal: `cove call media.… '<json>'`.
 
 ## Most used
 
 - [`media.photoPicker.pickSingle`](#media.photoPicker.pickSingle): Lets the user choose one photo or video (media.photoPicker.pick with limit 1) and returns it alone.
 - [`media.camera.takePhoto`](#media.camera.takePhoto): Opens the camera for the user to take one photo and saves it as a JPEG in ~/Cove SDK/Camera.
+- [`media.video.play`](#media.video.play): Plays a network video, HLS (.m3u8) stream or local video file in the native iOS AVPlayerViewController, supporting custom HTTP headers (such as Referer or User-Agent), playback speed, AirPlay and Picture in Picture.
 - [`media.scan.text`](#media.scan.text): Reads the text in an image file (on the device, with Vision).
 - [`media.tts.speak`](#media.tts.speak): Reads text aloud with the system voice. Returns when it has finished speaking.
 
@@ -28,7 +29,9 @@ Pick and save photos, take pictures, read text and codes in images, speak, liste
 - [`media.camera.isAvailable`](#media.camera.isAvailable): Whether this device has a camera Cove can take photos with.
 - [`media.camera.takePhoto`](#media.camera.takePhoto): Opens the camera for the user to take one photo and saves it as a JPEG in ~/Cove SDK/Camera.
 - [`media.camera.recordVideo`](#media.camera.recordVideo): Opens the camera for the user to record one video and saves it in ~/Cove SDK/Camera.
+- [`media.scan.isAvailable`](#media.scan.isAvailable): Whether live camera scanning (barcodes and Live Text) is supported and available on this device right now.
 - [`media.scan.text`](#media.scan.text): Reads the text in an image file (on the device, with Vision).
+- [`media.scan.liveText`](#media.scan.liveText): Opens the live camera text scanner (VisionKit Live Text). Tap a highlighted text block or press Done to return the recognized text.
 - [`media.scan.barcodeInImage`](#media.scan.barcodeInImage): Finds QR codes and barcodes in an image file.
 - [`media.scan.barcode`](#media.scan.barcode): Opens the camera and returns the first QR code or barcode it sees.
 - [`media.scan.document`](#media.scan.document): Opens the system document scanner; each scanned page is saved as a JPEG in ~/Cove SDK/Scans.
@@ -36,6 +39,11 @@ Pick and save photos, take pictures, read text and codes in images, speak, liste
 - [`media.speech.getStatus`](#media.speech.getStatus): Whether Cove may use speech recognition, without asking.
 - [`media.speech.requestPermission`](#media.speech.requestPermission): Asks the user whether Cove may use speech recognition (only the first time; later it answers at once).
 - [`media.speech.getLanguages`](#media.speech.getLanguages): The languages speech recognition supports.
+- [`media.speech.getDownloadedLanguages`](#media.speech.getDownloadedLanguages): Lists language codes that have on-device offline speech recognition models ready on this device.
+- [`media.speech.prepareLanguage`](#media.speech.prepareLanguage): Checks and downloads the on-device speech recognition model for a language when supported (uses AssetInventory on iOS 26+).
+- [`media.speech.session.start`](#media.speech.session.start): Starts a streaming microphone dictation session; poll partial and final transcripts with media.speech.session.next and finish with media.speech.session.stop.
+- [`media.speech.session.next`](#media.speech.session.next): Waits for and returns queued streaming transcription events from an active speech session.
+- [`media.speech.session.stop`](#media.speech.session.stop): Stops a streaming speech session, finalizes recognition, and returns the final transcript (and audioPath if captureAudio was enabled).
 - [`media.speech.transcribe`](#media.speech.transcribe): Turns speech in an audio or video file into text. Without onDevice the system may send the audio to Apple, and long files may be cut at about a minute.
 - [`media.speech.listen`](#media.speech.listen): Listens with the microphone and returns what was said. Stops after the given time, or 2 seconds after the speaker stops.
 - [`media.tts.speak`](#media.tts.speak): Reads text aloud with the system voice. Returns when it has finished speaking.
@@ -47,8 +55,27 @@ Pick and save photos, take pictures, read text and codes in images, speak, liste
 - [`media.player.resume`](#media.player.resume): Continues after a pause (from the start when it had finished).
 - [`media.player.stop`](#media.player.stop): Stops playing and forgets the file.
 - [`media.player.seek`](#media.player.seek): Jumps to a time in what is playing.
+- [`media.player.setRate`](#media.player.setRate): Sets playback speed (0.25x to 4.0x) immediately and remembers it for subsequent play/resume calls.
+- [`media.player.setVolume`](#media.player.setVolume): Adjusts playback volume dynamically without restarting the track.
 - [`media.player.getState`](#media.player.getState): What the player is doing.
+- [`media.nowPlaying.set`](#media.nowPlaying.set): Updates the lock screen and Control Center Now Playing card metadata and artwork.
+- [`media.nowPlaying.get`](#media.nowPlaying.get): Reads the current lock screen / Control Center Now Playing metadata summary.
+- [`media.nowPlaying.clear`](#media.nowPlaying.clear): Clears the lock screen and Control Center Now Playing metadata.
+- [`media.nowPlaying.enableRemoteCommands`](#media.nowPlaying.enableRemoteCommands): Registers lock screen, Control Center, and headphone remote control commands and queues triggered events for media.nowPlaying.waitCommand.
+- [`media.nowPlaying.disableRemoteCommands`](#media.nowPlaying.disableRemoteCommands): Unregisters all remote control commands and clears any queued command events.
+- [`media.nowPlaying.waitCommand`](#media.nowPlaying.waitCommand): Waits for the next remote control command from the lock screen, Control Center, or headphones.
+- [`media.sticker.isAvailable`](#media.sticker.isAvailable): Whether Apple Vision foreground subject sticker extraction is supported on this OS.
+- [`media.sticker.extract`](#media.sticker.extract): Extracts the foreground subject from an image into a transparent PNG and a die-cut outlined sticker PNG in ~/Cove SDK/Stickers.
+- [`media.sticker.create`](#media.sticker.create): Interactive sticker creator: picks or takes a photo when no input is given, extracts the foreground subject, and shows a native preview confirmation sheet.
+- [`media.screenshot.capture`](#media.screenshot.capture): Captures Cove's active screen window as a PNG in ~/Cove SDK/Screenshots, optionally presenting the system share sheet.
+- [`media.ar.isSupported`](#media.ar.isSupported): Whether ARKit world tracking and AR Quick Look are supported on this device.
+- [`media.ar.preview`](#media.ar.preview): Opens a local or remote .usdz 3D model full screen in Apple's native AR Quick Look viewer.
+- [`media.arWorld.start`](#media.arWorld.start): Starts an ARKit 6DoF world-tracking session with plane detection and optional people occlusion / on-screen preview.
+- [`media.arWorld.next`](#media.arWorld.next): Waits for and returns the latest camera pose, projection matrix, light estimate, and detected planes from an AR world session.
+- [`media.arWorld.hitTest`](#media.arWorld.hitTest): Casts a ray from normalized viewport coordinates (0 to 1) into the AR world to find intersections with detected or estimated planes.
+- [`media.arWorld.stop`](#media.arWorld.stop): Stops and destroys a running AR world-tracking session and removes any preview overlay.
 - [`media.audio.record`](#media.audio.record): Records from the microphone into an AAC .m4a file.
+- [`media.video.play`](#media.video.play): Plays a network video, HLS (.m3u8) stream or local video file in the native iOS AVPlayerViewController, supporting custom HTTP headers (such as Referer or User-Agent), playback speed, AirPlay and Picture in Picture.
 
 ## media.photoPicker
 
@@ -369,8 +396,8 @@ Opens the camera for the user to take one photo and saves it as a JPEG in ~/Cove
 
 **Usage**
 
-- Python: `cove.media.camera.take_photo(camera="rear")`
-- Node: `await media.camera.takePhoto({ camera? })`
+- Python: `cove.media.camera.take_photo(camera="rear", allows_editing=False)`
+- Node: `await media.camera.takePhoto({ camera?, allowsEditing? })`
 - Terminal: `cove call media.camera.takePhoto ['{…}']`
 
 **Parameters**
@@ -378,6 +405,7 @@ Opens the camera for the user to take one photo and saves it as a JPEG in ~/Cove
 | Parameter | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
 | `camera` | string | no | `"rear"` | Which camera to start with. Left out: the rear camera, or the front one on a device that has only a front camera. One of: `rear`, `front`. |
+| `allowsEditing` (Python `allows_editing`) | boolean | no | `false` | Show the system crop/move editor after taking the photo and save the edited result. |
 
 **Returns**
 
@@ -464,6 +492,50 @@ cove call media.camera.recordVideo '{"maxDuration":30}' | jq -r .
 
 ## media.scan
 
+<a id="media.scan.isAvailable"></a>
+
+### media.scan.isAvailable
+
+Whether live camera scanning (barcodes and Live Text) is supported and available on this device right now.
+
+**Usage**
+
+- Python: `cove.media.scan.is_available()`
+- Node: `await media.scan.isAvailable()`
+- Terminal: `cove call media.scan.isAvailable`
+
+**Parameters**
+
+No parameters.
+
+**Returns**
+
+`boolean`
+
+**Errors**
+
+Any call can also end with `capability-unavailable`, `busy`, `timeout`, `cancelled` or `native-error`: see [Errors](https://coveide.app/docs/concepts/#errors).
+
+**Where it works**
+
+Anywhere: Python, Cove Node, the terminal, Shortcuts, widget buttons and refresh scripts, links. It gives up after 30 seconds (`timeout`).
+
+**Since**: Cove 2.60
+
+**Example**
+
+```python
+print(cove.media.scan.is_available())
+```
+
+```js
+console.log(await media.scan.isAvailable());
+```
+
+```sh
+cove call media.scan.isAvailable
+```
+
 <a id="media.scan.text"></a>
 
 ### media.scan.text
@@ -514,6 +586,58 @@ const { text } = await media.scan.text({ path: 'receipt.jpg' });
 
 ```sh
 cove call media.scan.text '{"path":"receipt.jpg"}' | jq -r .text
+```
+
+<a id="media.scan.liveText"></a>
+
+### media.scan.liveText
+
+Opens the live camera text scanner (VisionKit Live Text). Tap a highlighted text block or press Done to return the recognized text.
+
+**Usage**
+
+- Python: `cove.media.scan.live_text(languages=None)`
+- Node: `await media.scan.liveText({ languages? })`
+- Terminal: `cove call media.scan.liveText ['{…}']`
+
+**Parameters**
+
+| Parameter | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `languages` | array | no |  | Optional BCP-47 language codes to prioritize, such as ["en-US", "zh-Hans"]. |
+
+**Returns**
+
+`string or null`: The recognized text, or null when the user cancels.
+
+**Errors**
+
+- `invalid-input`: a parameter is missing, has the wrong type or a value it cannot take.
+- `permission-denied`: the user did not allow Camera. They can change it in Settings › Apps › Cove.
+- `needs-foreground`: Cove is not open on screen (for example in a widget button or a Shortcuts run in the background).
+
+Any call can also end with `capability-unavailable`, `busy`, `timeout`, `cancelled` or `native-error`: see [Errors](https://coveide.app/docs/concepts/#errors).
+
+**Where it works**
+
+It shows something on screen, so Cove must be open: Cove Node, Python and the terminal while you use Cove. Not from a widget button, a widget refresh script or a Shortcuts run in the background. The first call asks for Camera access, so make it once with Cove open. Programs in the terminal (`cove call`, Python and other Linux programs) need a one-time Allow in Cove; Cove Node does not. It gives up after 600 seconds (`timeout`).
+
+**Since**: Cove 2.60
+
+**Example**
+
+```python
+text = cove.media.scan.live_text(languages=["en-US", "zh-Hans"])
+if text:
+    print(text)
+```
+
+```js
+const text = await media.scan.liveText({ languages: ['en-US', 'zh-Hans'] });
+```
+
+```sh
+cove call media.scan.liveText | jq -r .
 ```
 
 <a id="media.scan.barcodeInImage"></a>
@@ -627,13 +751,15 @@ Opens the system document scanner; each scanned page is saved as a JPEG in ~/Cov
 
 **Usage**
 
-- Python: `cove.media.scan.document()`
-- Node: `await media.scan.document()`
-- Terminal: `cove call media.scan.document`
+- Python: `cove.media.scan.document(max_pages=None)`
+- Node: `await media.scan.document({ maxPages? })`
+- Terminal: `cove call media.scan.document ['{…}']`
 
 **Parameters**
 
-No parameters.
+| Parameter | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `maxPages` (Python `max_pages`) | number | no |  | Maximum number of scanned pages to keep and return (1 to 200). |
 
 **Returns**
 
@@ -641,6 +767,7 @@ No parameters.
 
 **Errors**
 
+- `invalid-input`: a parameter is missing, has the wrong type or a value it cannot take.
 - `permission-denied`: the user did not allow Camera. They can change it in Settings › Apps › Cove.
 - `needs-foreground`: Cove is not open on screen (for example in a widget button or a Shortcuts run in the background).
 
@@ -852,6 +979,98 @@ console.log(await media.speech.getLanguages());
 cove call media.speech.getLanguages | jq -r '.[]'
 ```
 
+<a id="media.speech.getDownloadedLanguages"></a>
+
+### media.speech.getDownloadedLanguages
+
+Lists language codes that have on-device offline speech recognition models ready on this device.
+
+**Usage**
+
+- Python: `cove.media.speech.get_downloaded_languages()`
+- Node: `await media.speech.getDownloadedLanguages()`
+- Terminal: `cove call media.speech.getDownloadedLanguages`
+
+**Parameters**
+
+No parameters.
+
+**Returns**
+
+`array`: Sorted BCP-47 language codes ready for offline recognition.
+
+**Errors**
+
+Any call can also end with `capability-unavailable`, `busy`, `timeout`, `cancelled` or `native-error`: see [Errors](https://coveide.app/docs/concepts/#errors).
+
+**Where it works**
+
+Anywhere: Python, Cove Node, the terminal, Shortcuts, widget buttons and refresh scripts, links. It gives up after 30 seconds (`timeout`).
+
+**Since**: Cove 2.60
+
+**Example**
+
+```python
+print(cove.media.speech.get_downloaded_languages())
+```
+
+```js
+console.log(await media.speech.getDownloadedLanguages());
+```
+
+```sh
+cove call media.speech.getDownloadedLanguages | jq -r '.[]'
+```
+
+<a id="media.speech.prepareLanguage"></a>
+
+### media.speech.prepareLanguage
+
+Checks and downloads the on-device speech recognition model for a language when supported (uses AssetInventory on iOS 26+).
+
+**Usage**
+
+- Python: `cove.media.speech.prepare_language(language=…)`
+- Node: `await media.speech.prepareLanguage({ language })`
+- Terminal: `cove call media.speech.prepareLanguage '{"language": …}'`
+
+**Parameters**
+
+| Parameter | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `language` | string | yes |  | BCP-47 language code to prepare, such as en-US or zh-Hans. |
+
+**Returns**
+
+`boolean`: true when the on-device model is ready for offline recognition.
+
+**Errors**
+
+- `invalid-input`: a parameter is missing, has the wrong type or a value it cannot take.
+
+Any call can also end with `capability-unavailable`, `busy`, `timeout`, `cancelled` or `native-error`: see [Errors](https://coveide.app/docs/concepts/#errors).
+
+**Where it works**
+
+Anywhere: Python, Cove Node, the terminal, Shortcuts, widget buttons and refresh scripts, links. It gives up after 300 seconds (`timeout`).
+
+**Since**: Cove 2.60
+
+**Example**
+
+```python
+ready = cove.media.speech.prepare_language(language="en-US")
+```
+
+```js
+const ready = await media.speech.prepareLanguage({ language: 'en-US' });
+```
+
+```sh
+cove call media.speech.prepareLanguage '{"language":"en-US"}'
+```
+
 <a id="media.speech.transcribe"></a>
 
 ### media.speech.transcribe
@@ -955,6 +1174,164 @@ const text = await media.speech.listen({ duration: 5 });
 
 ```sh
 cove call media.speech.listen '{"duration":5}' | jq -r .
+```
+
+## media.speech.session
+
+<a id="media.speech.session.start"></a>
+
+### media.speech.session.start
+
+Starts a streaming microphone dictation session; poll partial and final transcripts with media.speech.session.next and finish with media.speech.session.stop.
+
+**Usage**
+
+- Python: `cove.media.speech.session.start(language=None, partial_results=True, on_device=False, capture_audio=False)`
+- Node: `await media.speech.session.start({ language?, partialResults?, onDevice?, captureAudio? })`
+- Terminal: `cove call media.speech.session.start ['{…}']`
+
+**Parameters**
+
+| Parameter | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `language` | string | no |  | BCP-47 language code such as en-US. Default: the system language. |
+| `partialResults` (Python `partial_results`) | boolean | no | `true` | Emit interim partial hypotheses while speaking. |
+| `onDevice` (Python `on_device`) | boolean | no | `false` | Require on-device offline recognition only. |
+| `captureAudio` (Python `capture_audio`) | boolean | no | `false` | Also record the microphone stream to an .m4a file returned as audioPath when stopped. |
+
+**Returns**
+
+`object`: { id } for media.speech.session.next and media.speech.session.stop.
+
+**Errors**
+
+- `invalid-input`: a parameter is missing, has the wrong type or a value it cannot take.
+- `permission-denied`: the user did not allow Microphone. They can change it in Settings › Apps › Cove.
+- `needs-foreground`: Cove is not open on screen (for example in a widget button or a Shortcuts run in the background).
+
+Any call can also end with `capability-unavailable`, `busy`, `timeout`, `cancelled` or `native-error`: see [Errors](https://coveide.app/docs/concepts/#errors).
+
+**Where it works**
+
+Only while Cove is open on screen. Not from a widget button, a widget refresh script or a Shortcuts run in the background. The first call asks for Microphone access, so make it once with Cove open. Programs in the terminal (`cove call`, Python and other Linux programs) need a one-time Allow in Cove; Cove Node does not. It gives up after 30 seconds (`timeout`).
+
+**Since**: Cove 2.60
+
+**Example**
+
+```python
+s = cove.media.speech.session.start(capture_audio=True)
+events = cove.media.speech.session.next(id=s["id"], timeout=5)
+final = cove.media.speech.session.stop(id=s["id"])
+```
+
+```js
+const { id } = await media.speech.session.start({ captureAudio: true });
+const events = await media.speech.session.next({ id, timeout: 5 });
+const final = await media.speech.session.stop({ id });
+```
+
+```sh
+cove call media.speech.session.start '{"partialResults":true}'
+```
+
+<a id="media.speech.session.next"></a>
+
+### media.speech.session.next
+
+Waits for and returns queued streaming transcription events from an active speech session.
+
+**Usage**
+
+- Python: `cove.media.speech.session.next(id=…, timeout=30)`
+- Node: `await media.speech.session.next({ id, timeout? })`
+- Terminal: `cove call media.speech.session.next '{"id": …}'`
+
+**Parameters**
+
+| Parameter | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `id` | string | yes |  | Session id returned by media.speech.session.start. |
+| `timeout` | number | no | `30` | Maximum seconds to wait for new events (up to 290). |
+
+**Returns**
+
+`array`: A list of { text, isFinal } events; empty on timeout or after recognition finishes.
+
+**Errors**
+
+- `invalid-input`: a parameter is missing, has the wrong type or a value it cannot take.
+
+Any call can also end with `capability-unavailable`, `busy`, `timeout`, `cancelled` or `native-error`: see [Errors](https://coveide.app/docs/concepts/#errors).
+
+**Where it works**
+
+Anywhere: Python, Cove Node, the terminal, Shortcuts, widget buttons and refresh scripts, links. It gives up after 300 seconds (`timeout`).
+
+**Since**: Cove 2.60
+
+**Example**
+
+```python
+for ev in cove.media.speech.session.next(id=s["id"], timeout=5):
+    print(ev["text"], ev["isFinal"])
+```
+
+```js
+const events = await media.speech.session.next({ id, timeout: 5 });
+```
+
+```sh
+cove call media.speech.session.next '{"id":"sp-12345678","timeout":5}'
+```
+
+<a id="media.speech.session.stop"></a>
+
+### media.speech.session.stop
+
+Stops a streaming speech session, finalizes recognition, and returns the final transcript (and audioPath if captureAudio was enabled).
+
+**Usage**
+
+- Python: `cove.media.speech.session.stop(id=…)`
+- Node: `await media.speech.session.stop({ id })`
+- Terminal: `cove call media.speech.session.stop '{"id": …}'`
+
+**Parameters**
+
+| Parameter | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `id` | string | yes |  | Session id returned by media.speech.session.start. |
+
+**Returns**
+
+`object`: { text, audioPath } where audioPath is the recorded .m4a path when captureAudio was true, otherwise null.
+
+**Errors**
+
+- `invalid-input`: a parameter is missing, has the wrong type or a value it cannot take.
+
+Any call can also end with `capability-unavailable`, `busy`, `timeout`, `cancelled` or `native-error`: see [Errors](https://coveide.app/docs/concepts/#errors).
+
+**Where it works**
+
+Anywhere: Python, Cove Node, the terminal, Shortcuts, widget buttons and refresh scripts, links. It gives up after 30 seconds (`timeout`).
+
+**Since**: Cove 2.60
+
+**Example**
+
+```python
+res = cove.media.speech.session.stop(id=s["id"])
+print(res["text"], res["audioPath"])
+```
+
+```js
+const { text, audioPath } = await media.speech.session.stop({ id });
+```
+
+```sh
+cove call media.speech.session.stop '{"id":"sp-12345678"}'
 ```
 
 ## media.tts
@@ -1387,6 +1764,102 @@ await media.player.seek({ seconds: 30 });
 cove call media.player.seek '{"seconds":30}'
 ```
 
+<a id="media.player.setRate"></a>
+
+### media.player.setRate
+
+Sets playback speed (0.25x to 4.0x) immediately and remembers it for subsequent play/resume calls.
+
+**Usage**
+
+- Python: `cove.media.player.set_rate(rate=…)`
+- Node: `await media.player.setRate({ rate })`
+- Terminal: `cove call media.player.setRate '{"rate": …}'`
+
+**Parameters**
+
+| Parameter | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `rate` | number | yes |  | Playback rate from 0.25 to 4.0 (1.0 is normal speed). |
+
+**Returns**
+
+Nothing (null).
+
+**Errors**
+
+- `invalid-input`: a parameter is missing, has the wrong type or a value it cannot take.
+
+Any call can also end with `capability-unavailable`, `busy`, `timeout`, `cancelled` or `native-error`: see [Errors](https://coveide.app/docs/concepts/#errors).
+
+**Where it works**
+
+Anywhere: Python, Cove Node, the terminal, Shortcuts, widget buttons and refresh scripts, links. It gives up after 30 seconds (`timeout`).
+
+**Since**: Cove 2.60
+
+**Example**
+
+```python
+cove.media.player.set_rate(rate=1.5)
+```
+
+```js
+await media.player.setRate({ rate: 1.5 });
+```
+
+```sh
+cove call media.player.setRate '{"rate":1.5}'
+```
+
+<a id="media.player.setVolume"></a>
+
+### media.player.setVolume
+
+Adjusts playback volume dynamically without restarting the track.
+
+**Usage**
+
+- Python: `cove.media.player.set_volume(volume=…)`
+- Node: `await media.player.setVolume({ volume })`
+- Terminal: `cove call media.player.setVolume '{"volume": …}'`
+
+**Parameters**
+
+| Parameter | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `volume` | number | yes |  | Volume from 0 to 1. |
+
+**Returns**
+
+Nothing (null).
+
+**Errors**
+
+- `invalid-input`: a parameter is missing, has the wrong type or a value it cannot take.
+
+Any call can also end with `capability-unavailable`, `busy`, `timeout`, `cancelled` or `native-error`: see [Errors](https://coveide.app/docs/concepts/#errors).
+
+**Where it works**
+
+Anywhere: Python, Cove Node, the terminal, Shortcuts, widget buttons and refresh scripts, links. It gives up after 30 seconds (`timeout`).
+
+**Since**: Cove 2.60
+
+**Example**
+
+```python
+cove.media.player.set_volume(volume=0.5)
+```
+
+```js
+await media.player.setVolume({ volume: 0.5 });
+```
+
+```sh
+cove call media.player.setVolume '{"volume":0.5}'
+```
+
 <a id="media.player.getState"></a>
 
 ### media.player.getState
@@ -1405,7 +1878,7 @@ No parameters.
 
 **Returns**
 
-`object`: {playing, currentTime, duration, volume, loop, source}: times in seconds, duration null for live streams or when nothing is loaded, source the path or address being played (null when stopped).
+`object`: {playing, currentTime, duration, volume, rate, loop, source}: times in seconds, duration null for live streams or when nothing is loaded, source the path or address being played (null when stopped).
 
 **Errors**
 
@@ -1421,15 +1894,822 @@ Anywhere: Python, Cove Node, the terminal, Shortcuts, widget buttons and refresh
 
 ```python
 state = cove.media.player.get_state()
-print(state["currentTime"], "/", state["duration"])
+print(state["currentTime"], "/", state["duration"], "@", state["rate"])
 ```
 
 ```js
-const { playing, currentTime } = await media.player.getState();
+const { playing, currentTime, rate } = await media.player.getState();
 ```
 
 ```sh
 cove call media.player.getState
+```
+
+## media.nowPlaying
+
+<a id="media.nowPlaying.set"></a>
+
+### media.nowPlaying.set
+
+Updates the lock screen and Control Center Now Playing card metadata and artwork.
+
+**Usage**
+
+- Python: `cove.media.now_playing.set(title=None, artist=None, album_title=None, artwork_path=None, artwork_base64=None, duration=None, elapsed_time=None, rate=None)`
+- Node: `await media.nowPlaying.set({ title?, artist?, albumTitle?, artworkPath?, artworkBase64?, duration?, elapsedTime?, rate? })`
+- Terminal: `cove call media.nowPlaying.set ['{…}']`
+
+**Parameters**
+
+| Parameter | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `title` | string | no |  | Track title. |
+| `artist` | string | no |  | Artist name. |
+| `albumTitle` (Python `album_title`) | string | no |  | Album title. |
+| `artworkPath` (Python `artwork_path`) | path | no |  | Local image file path for album art (give artworkPath or artworkBase64, not both). |
+| `artworkBase64` (Python `artwork_base64`) | string | no |  | Base64-encoded image for album art. |
+| `duration` | number | no |  | Total track duration in seconds. |
+| `elapsedTime` (Python `elapsed_time`) | number | no |  | Current playback position in seconds. |
+| `rate` | number | no |  | Current playback rate (1 for playing, 0 for paused). |
+
+File paths may be absolute or relative to the program's folder.
+
+**Returns**
+
+Nothing (null).
+
+**Errors**
+
+- `invalid-input`: a parameter is missing, has the wrong type or a value it cannot take.
+- `needs-foreground`: Cove is not open on screen (for example in a widget button or a Shortcuts run in the background).
+
+Any call can also end with `capability-unavailable`, `busy`, `timeout`, `cancelled` or `native-error`: see [Errors](https://coveide.app/docs/concepts/#errors).
+
+**Where it works**
+
+Only while Cove is open on screen. Not from a widget button, a widget refresh script or a Shortcuts run in the background. It gives up after 30 seconds (`timeout`).
+
+**Since**: Cove 2.60
+
+**Example**
+
+```python
+cove.media.now_playing.set(title="Midnight Rain", artist="Cove FM", duration=180, elapsed_time=12, rate=1)
+```
+
+```js
+await media.nowPlaying.set({ title: 'Midnight Rain', artist: 'Cove FM', duration: 180, elapsedTime: 12, rate: 1 });
+```
+
+```sh
+cove call media.nowPlaying.set '{"title":"Midnight Rain","artist":"Cove FM","rate":1}'
+```
+
+<a id="media.nowPlaying.get"></a>
+
+### media.nowPlaying.get
+
+Reads the current lock screen / Control Center Now Playing metadata summary.
+
+**Usage**
+
+- Python: `cove.media.now_playing.get()`
+- Node: `await media.nowPlaying.get()`
+- Terminal: `cove call media.nowPlaying.get`
+
+**Parameters**
+
+No parameters.
+
+**Returns**
+
+`object`: { title?, artist?, albumTitle?, duration?, elapsedTime?, rate?, hasArtwork }.
+
+**Errors**
+
+Any call can also end with `capability-unavailable`, `busy`, `timeout`, `cancelled` or `native-error`: see [Errors](https://coveide.app/docs/concepts/#errors).
+
+**Where it works**
+
+Anywhere: Python, Cove Node, the terminal, Shortcuts, widget buttons and refresh scripts, links. It gives up after 30 seconds (`timeout`).
+
+**Since**: Cove 2.60
+
+**Example**
+
+```python
+print(cove.media.now_playing.get())
+```
+
+```js
+console.log(await media.nowPlaying.get());
+```
+
+```sh
+cove call media.nowPlaying.get
+```
+
+<a id="media.nowPlaying.clear"></a>
+
+### media.nowPlaying.clear
+
+Clears the lock screen and Control Center Now Playing metadata.
+
+**Usage**
+
+- Python: `cove.media.now_playing.clear()`
+- Node: `await media.nowPlaying.clear()`
+- Terminal: `cove call media.nowPlaying.clear`
+
+**Parameters**
+
+No parameters.
+
+**Returns**
+
+Nothing (null).
+
+**Errors**
+
+Any call can also end with `capability-unavailable`, `busy`, `timeout`, `cancelled` or `native-error`: see [Errors](https://coveide.app/docs/concepts/#errors).
+
+**Where it works**
+
+Anywhere: Python, Cove Node, the terminal, Shortcuts, widget buttons and refresh scripts, links. It gives up after 30 seconds (`timeout`).
+
+**Since**: Cove 2.60
+
+**Example**
+
+```python
+cove.media.now_playing.clear()
+```
+
+```js
+await media.nowPlaying.clear();
+```
+
+```sh
+cove call media.nowPlaying.clear
+```
+
+<a id="media.nowPlaying.enableRemoteCommands"></a>
+
+### media.nowPlaying.enableRemoteCommands
+
+Registers lock screen, Control Center, and headphone remote control commands and queues triggered events for media.nowPlaying.waitCommand.
+
+**Usage**
+
+- Python: `cove.media.now_playing.enable_remote_commands(commands=None)`
+- Node: `await media.nowPlaying.enableRemoteCommands({ commands? })`
+- Terminal: `cove call media.nowPlaying.enableRemoteCommands ['{…}']`
+
+**Parameters**
+
+| Parameter | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `commands` | array | no |  | Subset of play, pause, togglePlayPause, nextTrack, previousTrack, changePlaybackPosition, skipForward, skipBackward. |
+
+**Returns**
+
+Nothing (null).
+
+**Errors**
+
+- `invalid-input`: a parameter is missing, has the wrong type or a value it cannot take.
+
+Any call can also end with `capability-unavailable`, `busy`, `timeout`, `cancelled` or `native-error`: see [Errors](https://coveide.app/docs/concepts/#errors).
+
+**Where it works**
+
+Anywhere: Python, Cove Node, the terminal, Shortcuts, widget buttons and refresh scripts, links. It gives up after 30 seconds (`timeout`).
+
+**Since**: Cove 2.60
+
+**Example**
+
+```python
+cove.media.now_playing.enable_remote_commands(commands=["play", "pause", "nextTrack", "previousTrack"])
+```
+
+```js
+await media.nowPlaying.enableRemoteCommands({ commands: ['play', 'pause', 'nextTrack', 'previousTrack'] });
+```
+
+```sh
+cove call media.nowPlaying.enableRemoteCommands '{"commands":["play","pause"]}'
+```
+
+<a id="media.nowPlaying.disableRemoteCommands"></a>
+
+### media.nowPlaying.disableRemoteCommands
+
+Unregisters all remote control commands and clears any queued command events.
+
+**Usage**
+
+- Python: `cove.media.now_playing.disable_remote_commands()`
+- Node: `await media.nowPlaying.disableRemoteCommands()`
+- Terminal: `cove call media.nowPlaying.disableRemoteCommands`
+
+**Parameters**
+
+No parameters.
+
+**Returns**
+
+Nothing (null).
+
+**Errors**
+
+Any call can also end with `capability-unavailable`, `busy`, `timeout`, `cancelled` or `native-error`: see [Errors](https://coveide.app/docs/concepts/#errors).
+
+**Where it works**
+
+Anywhere: Python, Cove Node, the terminal, Shortcuts, widget buttons and refresh scripts, links. It gives up after 30 seconds (`timeout`).
+
+**Since**: Cove 2.60
+
+**Example**
+
+```python
+cove.media.now_playing.disable_remote_commands()
+```
+
+```js
+await media.nowPlaying.disableRemoteCommands();
+```
+
+```sh
+cove call media.nowPlaying.disableRemoteCommands
+```
+
+<a id="media.nowPlaying.waitCommand"></a>
+
+### media.nowPlaying.waitCommand
+
+Waits for the next remote control command from the lock screen, Control Center, or headphones.
+
+**Usage**
+
+- Python: `cove.media.now_playing.wait_command(timeout=30)`
+- Node: `await media.nowPlaying.waitCommand({ timeout? })`
+- Terminal: `cove call media.nowPlaying.waitCommand ['{…}']`
+
+**Parameters**
+
+| Parameter | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `timeout` | number | no | `30` | Maximum seconds to wait (up to 290). |
+
+**Returns**
+
+`object or null`: { command, positionTime?, interval? }, or null on timeout or when commands are disabled.
+
+**Errors**
+
+- `invalid-input`: a parameter is missing, has the wrong type or a value it cannot take.
+
+Any call can also end with `capability-unavailable`, `busy`, `timeout`, `cancelled` or `native-error`: see [Errors](https://coveide.app/docs/concepts/#errors).
+
+**Where it works**
+
+Anywhere: Python, Cove Node, the terminal, Shortcuts, widget buttons and refresh scripts, links. It gives up after 300 seconds (`timeout`).
+
+**Since**: Cove 2.60
+
+**Example**
+
+```python
+cmd = cove.media.now_playing.wait_command(timeout=15)
+if cmd:
+    print(cmd["command"])
+```
+
+```js
+const cmd = await media.nowPlaying.waitCommand({ timeout: 15 });
+```
+
+```sh
+cove call media.nowPlaying.waitCommand '{"timeout":15}'
+```
+
+## media.sticker
+
+<a id="media.sticker.isAvailable"></a>
+
+### media.sticker.isAvailable
+
+Whether Apple Vision foreground subject sticker extraction is supported on this OS.
+
+**Usage**
+
+- Python: `cove.media.sticker.is_available()`
+- Node: `await media.sticker.isAvailable()`
+- Terminal: `cove call media.sticker.isAvailable`
+
+**Parameters**
+
+No parameters.
+
+**Returns**
+
+`boolean`
+
+**Errors**
+
+Any call can also end with `capability-unavailable`, `busy`, `timeout`, `cancelled` or `native-error`: see [Errors](https://coveide.app/docs/concepts/#errors).
+
+**Where it works**
+
+Anywhere: Python, Cove Node, the terminal, Shortcuts, widget buttons and refresh scripts, links. It gives up after 30 seconds (`timeout`).
+
+**Since**: Cove 2.60
+
+**Example**
+
+```python
+print(cove.media.sticker.is_available())
+```
+
+```js
+console.log(await media.sticker.isAvailable());
+```
+
+```sh
+cove call media.sticker.isAvailable
+```
+
+<a id="media.sticker.extract"></a>
+
+### media.sticker.extract
+
+Extracts the foreground subject from an image into a transparent PNG and a die-cut outlined sticker PNG in ~/Cove SDK/Stickers.
+
+**Usage**
+
+- Python: `cove.media.sticker.extract(path=None, base64=None, stroke_width=None, stroke_color="#ffffff")`
+- Node: `await media.sticker.extract({ path?, base64?, strokeWidth?, strokeColor? })`
+- Terminal: `cove call media.sticker.extract ['{…}']`
+
+**Parameters**
+
+| Parameter | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `path` | path | no |  | Path to a local image file. Give either path or base64. |
+| `base64` | string | no |  | Base64-encoded image bytes. Give either path or base64. |
+| `strokeWidth` (Python `stroke_width`) | number | no |  | Die-cut outline width in pixels (0 to 200; 0 disables outline). Default: automatic based on subject size. |
+| `strokeColor` (Python `stroke_color`) | string | no | `"#ffffff"` | Outline hex color such as #ffffff. |
+
+File paths may be absolute or relative to the program's folder.
+
+**Returns**
+
+`object or null`: { path, subjectPath, width, height, imageWidth, imageHeight, subjectBounds, stickerBounds }, or null when no foreground subject is found.
+
+**Errors**
+
+- `invalid-input`: a parameter is missing, has the wrong type or a value it cannot take.
+
+Any call can also end with `capability-unavailable`, `busy`, `timeout`, `cancelled` or `native-error`: see [Errors](https://coveide.app/docs/concepts/#errors).
+
+**Where it works**
+
+Anywhere: Python, Cove Node, the terminal, Shortcuts, widget buttons and refresh scripts, links. It gives up after 120 seconds (`timeout`).
+
+**Since**: Cove 2.60
+
+**Example**
+
+```python
+sticker = cove.media.sticker.extract(path="cat.jpg", stroke_color="#ffffff")
+if sticker:
+    print(sticker["path"], sticker["subjectPath"])
+```
+
+```js
+const sticker = await media.sticker.extract({ path: 'cat.jpg', strokeColor: '#ffffff' });
+```
+
+```sh
+cove call media.sticker.extract '{"path":"cat.jpg"}'
+```
+
+<a id="media.sticker.create"></a>
+
+### media.sticker.create
+
+Interactive sticker creator: picks or takes a photo when no input is given, extracts the foreground subject, and shows a native preview confirmation sheet.
+
+**Usage**
+
+- Python: `cove.media.sticker.create(path=None, base64=None, stroke_width=None, stroke_color="#ffffff")`
+- Node: `await media.sticker.create({ path?, base64?, strokeWidth?, strokeColor? })`
+- Terminal: `cove call media.sticker.create ['{…}']`
+
+**Parameters**
+
+| Parameter | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `path` | path | no |  | Optional local image path; omitted opens the photo library or camera. |
+| `base64` | string | no |  | Optional base64-encoded image. |
+| `strokeWidth` (Python `stroke_width`) | number | no |  | Die-cut outline width in pixels (0 to 200). |
+| `strokeColor` (Python `stroke_color`) | string | no | `"#ffffff"` | Outline hex color such as #ffffff. |
+
+File paths may be absolute or relative to the program's folder.
+
+**Returns**
+
+`object or null`: Same object as media.sticker.extract, or null when cancelled or no subject is found.
+
+**Errors**
+
+- `invalid-input`: a parameter is missing, has the wrong type or a value it cannot take.
+- `needs-foreground`: Cove is not open on screen (for example in a widget button or a Shortcuts run in the background).
+
+Any call can also end with `capability-unavailable`, `busy`, `timeout`, `cancelled` or `native-error`: see [Errors](https://coveide.app/docs/concepts/#errors).
+
+**Where it works**
+
+It shows something on screen, so Cove must be open: Cove Node, Python and the terminal while you use Cove. Not from a widget button, a widget refresh script or a Shortcuts run in the background. It gives up after 600 seconds (`timeout`).
+
+**Since**: Cove 2.60
+
+**Example**
+
+```python
+sticker = cove.media.sticker.create()
+if sticker:
+    print(sticker["path"])
+```
+
+```js
+const sticker = await media.sticker.create();
+```
+
+```sh
+cove call media.sticker.create
+```
+
+## media.screenshot
+
+<a id="media.screenshot.capture"></a>
+
+### media.screenshot.capture
+
+Captures Cove's active screen window as a PNG in ~/Cove SDK/Screenshots, optionally presenting the system share sheet.
+
+**Usage**
+
+- Python: `cove.media.screenshot.capture(share=False)`
+- Node: `await media.screenshot.capture({ share? })`
+- Terminal: `cove call media.screenshot.capture ['{…}']`
+
+**Parameters**
+
+| Parameter | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `share` | boolean | no | `false` | Also open the iOS share sheet for the captured PNG. |
+
+**Returns**
+
+`object`: { path, width, height } with dimensions in pixels.
+
+**Errors**
+
+- `invalid-input`: a parameter is missing, has the wrong type or a value it cannot take.
+- `needs-foreground`: Cove is not open on screen (for example in a widget button or a Shortcuts run in the background).
+
+Any call can also end with `capability-unavailable`, `busy`, `timeout`, `cancelled` or `native-error`: see [Errors](https://coveide.app/docs/concepts/#errors).
+
+**Where it works**
+
+Only while Cove is open on screen. Not from a widget button, a widget refresh script or a Shortcuts run in the background. It gives up after 30 seconds (`timeout`).
+
+**Since**: Cove 2.60
+
+**Example**
+
+```python
+shot = cove.media.screenshot.capture()
+print(shot["path"], shot["width"], shot["height"])
+```
+
+```js
+const shot = await media.screenshot.capture({ share: false });
+```
+
+```sh
+cove call media.screenshot.capture
+```
+
+## media.ar
+
+<a id="media.ar.isSupported"></a>
+
+### media.ar.isSupported
+
+Whether ARKit world tracking and AR Quick Look are supported on this device.
+
+**Usage**
+
+- Python: `cove.media.ar.is_supported()`
+- Node: `await media.ar.isSupported()`
+- Terminal: `cove call media.ar.isSupported`
+
+**Parameters**
+
+No parameters.
+
+**Returns**
+
+`boolean`
+
+**Errors**
+
+Any call can also end with `capability-unavailable`, `busy`, `timeout`, `cancelled` or `native-error`: see [Errors](https://coveide.app/docs/concepts/#errors).
+
+**Where it works**
+
+Anywhere: Python, Cove Node, the terminal, Shortcuts, widget buttons and refresh scripts, links. It gives up after 30 seconds (`timeout`).
+
+**Since**: Cove 2.60
+
+**Example**
+
+```python
+print(cove.media.ar.is_supported())
+```
+
+```js
+console.log(await media.ar.isSupported());
+```
+
+```sh
+cove call media.ar.isSupported
+```
+
+<a id="media.ar.preview"></a>
+
+### media.ar.preview
+
+Opens a local or remote .usdz 3D model full screen in Apple's native AR Quick Look viewer.
+
+**Usage**
+
+- Python: `cove.media.ar.preview(path=None, url=None)`
+- Node: `await media.ar.preview({ path?, url? })`
+- Terminal: `cove call media.ar.preview ['{…}']`
+
+**Parameters**
+
+| Parameter | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `path` | path | no |  | Local .usdz file path. Give either path or url. |
+| `url` | string | no |  | Remote http or https .usdz URL (downloaded to a temporary file before presenting). |
+
+File paths may be absolute or relative to the program's folder.
+
+**Returns**
+
+Nothing (null).
+
+**Errors**
+
+- `invalid-input`: a parameter is missing, has the wrong type or a value it cannot take.
+- `needs-foreground`: Cove is not open on screen (for example in a widget button or a Shortcuts run in the background).
+
+Any call can also end with `capability-unavailable`, `busy`, `timeout`, `cancelled` or `native-error`: see [Errors](https://coveide.app/docs/concepts/#errors).
+
+**Where it works**
+
+It shows something on screen, so Cove must be open: Cove Node, Python and the terminal while you use Cove. Not from a widget button, a widget refresh script or a Shortcuts run in the background. It gives up after 600 seconds (`timeout`).
+
+**Since**: Cove 2.60
+
+**Example**
+
+```python
+cove.media.ar.preview(path="robot.usdz")
+```
+
+```js
+await media.ar.preview({ url: 'https://example.com/robot.usdz' });
+```
+
+```sh
+cove call media.ar.preview '{"path":"robot.usdz"}'
+```
+
+## media.arWorld
+
+<a id="media.arWorld.start"></a>
+
+### media.arWorld.start
+
+Starts an ARKit 6DoF world-tracking session with plane detection and optional people occlusion / on-screen preview.
+
+**Usage**
+
+- Python: `cove.media.ar_world.start(planes=None, fps=30, occlusion="none", preview=False)`
+- Node: `await media.arWorld.start({ planes?, fps?, occlusion?, preview? })`
+- Terminal: `cove call media.arWorld.start ['{…}']`
+
+**Parameters**
+
+| Parameter | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `planes` | array | no |  | Plane alignments to detect: any of horizontal, vertical. Default: ["horizontal"]. |
+| `fps` | number | no | `30` | Target pose stream rate from 1 to 60. |
+| `occlusion` | string | no | `"none"` | Enable ARKit person segmentation occlusion when supported. One of: `none`, `people`. |
+| `preview` | boolean | no | `false` | Show a full-screen AR camera preview overlay while tracking. |
+
+**Returns**
+
+`object`: { id, running, peopleOcclusion }.
+
+**Errors**
+
+- `invalid-input`: a parameter is missing, has the wrong type or a value it cannot take.
+- `permission-denied`: the user did not allow Camera. They can change it in Settings › Apps › Cove.
+- `needs-foreground`: Cove is not open on screen (for example in a widget button or a Shortcuts run in the background).
+
+Any call can also end with `capability-unavailable`, `busy`, `timeout`, `cancelled` or `native-error`: see [Errors](https://coveide.app/docs/concepts/#errors).
+
+**Where it works**
+
+Only while Cove is open on screen. Not from a widget button, a widget refresh script or a Shortcuts run in the background. The first call asks for Camera access, so make it once with Cove open. Programs in the terminal (`cove call`, Python and other Linux programs) need a one-time Allow in Cove; Cove Node does not. It gives up after 30 seconds (`timeout`).
+
+**Since**: Cove 2.60
+
+**Example**
+
+```python
+ar = cove.media.ar_world.start(planes=["horizontal", "vertical"], fps=30)
+frame = cove.media.ar_world.next(id=ar["id"])
+cove.media.ar_world.stop(id=ar["id"])
+```
+
+```js
+const ar = await media.arWorld.start({ planes: ['horizontal', 'vertical'], fps: 30 });
+const frame = await media.arWorld.next({ id: ar.id });
+await media.arWorld.stop({ id: ar.id });
+```
+
+```sh
+cove call media.arWorld.start '{"planes":["horizontal"]}'
+```
+
+<a id="media.arWorld.next"></a>
+
+### media.arWorld.next
+
+Waits for and returns the latest camera pose, projection matrix, light estimate, and detected planes from an AR world session.
+
+**Usage**
+
+- Python: `cove.media.ar_world.next(id=…, timeout=5)`
+- Node: `await media.arWorld.next({ id, timeout? })`
+- Terminal: `cove call media.arWorld.next '{"id": …}'`
+
+**Parameters**
+
+| Parameter | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `id` | string | yes |  | Session id returned by media.arWorld.start. |
+| `timeout` | number | no | `5` | Maximum seconds to wait for the next frame (up to 60). |
+
+**Returns**
+
+`object or null`: { timestamp, tracking, reason, camera: { matrixWorld, projection, position }, light, planes }, or null on timeout.
+
+**Errors**
+
+- `invalid-input`: a parameter is missing, has the wrong type or a value it cannot take.
+- `needs-foreground`: Cove is not open on screen (for example in a widget button or a Shortcuts run in the background).
+
+Any call can also end with `capability-unavailable`, `busy`, `timeout`, `cancelled` or `native-error`: see [Errors](https://coveide.app/docs/concepts/#errors).
+
+**Where it works**
+
+Only while Cove is open on screen. Not from a widget button, a widget refresh script or a Shortcuts run in the background. It gives up after 90 seconds (`timeout`).
+
+**Since**: Cove 2.60
+
+**Example**
+
+```python
+frame = cove.media.ar_world.next(id=ar["id"])
+if frame:
+    print(frame["tracking"], frame["camera"]["position"])
+```
+
+```js
+const frame = await media.arWorld.next({ id: ar.id });
+```
+
+```sh
+cove call media.arWorld.next '{"id":"ar-12345678"}'
+```
+
+<a id="media.arWorld.hitTest"></a>
+
+### media.arWorld.hitTest
+
+Casts a ray from normalized viewport coordinates (0 to 1) into the AR world to find intersections with detected or estimated planes.
+
+**Usage**
+
+- Python: `cove.media.ar_world.hit_test(id=…, x=…, y=…)`
+- Node: `await media.arWorld.hitTest({ id, x, y })`
+- Terminal: `cove call media.arWorld.hitTest '{"id": …, "x": …, "y": …}'`
+
+**Parameters**
+
+| Parameter | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `id` | string | yes |  | Session id returned by media.arWorld.start. |
+| `x` | number | yes |  | Horizontal viewport coordinate from 0 (left) to 1 (right). |
+| `y` | number | yes |  | Vertical viewport coordinate from 0 (top) to 1 (bottom). |
+
+**Returns**
+
+`array`: A list of hits: [{ matrix, position, planeId, alignment, onPlane }].
+
+**Errors**
+
+- `invalid-input`: a parameter is missing, has the wrong type or a value it cannot take.
+- `needs-foreground`: Cove is not open on screen (for example in a widget button or a Shortcuts run in the background).
+
+Any call can also end with `capability-unavailable`, `busy`, `timeout`, `cancelled` or `native-error`: see [Errors](https://coveide.app/docs/concepts/#errors).
+
+**Where it works**
+
+Only while Cove is open on screen. Not from a widget button, a widget refresh script or a Shortcuts run in the background. It gives up after 30 seconds (`timeout`).
+
+**Since**: Cove 2.60
+
+**Example**
+
+```python
+hits = cove.media.ar_world.hit_test(id=ar["id"], x=0.5, y=0.5)
+```
+
+```js
+const hits = await media.arWorld.hitTest({ id: ar.id, x: 0.5, y: 0.5 });
+```
+
+```sh
+cove call media.arWorld.hitTest '{"id":"ar-12345678","x":0.5,"y":0.5}'
+```
+
+<a id="media.arWorld.stop"></a>
+
+### media.arWorld.stop
+
+Stops and destroys a running AR world-tracking session and removes any preview overlay.
+
+**Usage**
+
+- Python: `cove.media.ar_world.stop(id=…)`
+- Node: `await media.arWorld.stop({ id })`
+- Terminal: `cove call media.arWorld.stop '{"id": …}'`
+
+**Parameters**
+
+| Parameter | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `id` | string | yes |  | Session id returned by media.arWorld.start. |
+
+**Returns**
+
+Nothing (null).
+
+**Errors**
+
+- `invalid-input`: a parameter is missing, has the wrong type or a value it cannot take.
+
+Any call can also end with `capability-unavailable`, `busy`, `timeout`, `cancelled` or `native-error`: see [Errors](https://coveide.app/docs/concepts/#errors).
+
+**Where it works**
+
+Anywhere: Python, Cove Node, the terminal, Shortcuts, widget buttons and refresh scripts, links. It gives up after 30 seconds (`timeout`).
+
+**Since**: Cove 2.60
+
+**Example**
+
+```python
+cove.media.ar_world.stop(id=ar["id"])
+```
+
+```js
+await media.arWorld.stop({ id: ar.id });
+```
+
+```sh
+cove call media.arWorld.stop '{"id":"ar-12345678"}'
 ```
 
 ## media.audio
@@ -1485,4 +2765,63 @@ const path = await media.audio.record({ duration: 5 });
 
 ```sh
 cove call media.audio.record '{"duration":5}' | jq -r .
+```
+
+## media.video
+
+<a id="media.video.play"></a>
+
+### media.video.play
+
+Plays a network video, HLS (.m3u8) stream or local video file in the native iOS AVPlayerViewController, supporting custom HTTP headers (such as Referer or User-Agent), playback speed, AirPlay and Picture in Picture.
+
+**Usage**
+
+- Python: `cove.media.video.play(url=None, path=None, headers=None, title=None, start_seconds=None, autoplay=True, allows_picture_in_picture=True)`
+- Node: `await media.video.play({ url?, path?, headers?, title?, startSeconds?, autoplay?, allowsPictureInPicture? })`
+- Terminal: `cove call media.video.play ['{…}']`
+
+**Parameters**
+
+| Parameter | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `url` | string | no |  | HTTP or HTTPS video or .m3u8 stream URL. |
+| `path` | path | no |  | Or a local video file path. |
+| `headers` | object | no |  | Optional HTTP headers sent with the video request (for example Referer or User-Agent). |
+| `title` | string | no |  | Optional video title shown by the player. |
+| `startSeconds` (Python `start_seconds`) | number | no |  | Optional starting playback position in seconds. |
+| `autoplay` | boolean | no | `true` | Start playing immediately when presented. |
+| `allowsPictureInPicture` (Python `allows_picture_in_picture`) | boolean | no | `true` | Allow Picture in Picture. |
+
+File paths may be absolute or relative to the program's folder.
+
+**Returns**
+
+`object`: { position, duration, completed } when the player closes.
+
+**Errors**
+
+- `invalid-input`: a parameter is missing, has the wrong type or a value it cannot take.
+- `needs-foreground`: Cove is not open on screen (for example in a widget button or a Shortcuts run in the background).
+
+Any call can also end with `capability-unavailable`, `busy`, `timeout`, `cancelled` or `native-error`: see [Errors](https://coveide.app/docs/concepts/#errors).
+
+**Where it works**
+
+It shows something on screen, so Cove must be open: Cove Node, Python and the terminal while you use Cove. Not from a widget button, a widget refresh script or a Shortcuts run in the background. It gives up after 3600 seconds (`timeout`).
+
+**Since**: Cove 2.60
+
+**Example**
+
+```python
+result = cove.media.video.play(url="https://example.com/stream.m3u8", headers={"Referer": "https://example.com/"}, title="Episode 1")
+```
+
+```js
+const result = await media.video.play({ url: 'https://example.com/stream.m3u8', headers: { Referer: 'https://example.com/' }, title: 'Episode 1' });
+```
+
+```sh
+cove call media.video.play '{"url":"https://example.com/video.mp4"}'
 ```

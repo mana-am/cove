@@ -4,7 +4,7 @@
 
 访问日历、提醒事项和通讯录，获取当前位置，使用地图、闹钟、计时器、天气和健康数据。
 
-共 48 个方法。在 Python 中先执行 `import cove`，再调用 `cove.pim.…`。Node 用法为 `const { pim } = require('cove')`。终端用法为 `cove call pim.… '<json>'`。
+共 61 个方法。在 Python 中先执行 `import cove`，再调用 `cove.pim.…`。Node 用法为 `const { pim } = require('cove')`。终端用法为 `cove call pim.… '<json>'`。
 
 ## 常用方法
 
@@ -39,27 +39,40 @@
 - [`pim.location.reverseGeocode`](#pim.location.reverseGeocode): 查询指定位置的地址，需要联网。
 - [`pim.location.geocode`](#pim.location.geocode): 查询与指定地址匹配的地点，需要联网。
 - [`pim.map.search`](#pim.map.search): 使用 Apple 地图查找地点，例如指定位置附近的咖啡馆。需要联网。
-- [`pim.map.getDirections`](#pim.map.getDirections): 通过 Apple 地图获取两个地点之间的路线，包括距离、出行时间和逐步指引。需要联网。省略 origin 时从当前位置出发，此时 Cove 必须处于打开状态。
+- [`pim.map.getDirections`](#pim.map.getDirections): 使用 Apple 地图获取两地之间的路线：距离、行程时间和分步导航指引（需要联网）。不传 origin 时从当前位置出发（需打开 Cove）。
+- [`pim.map.getETA`](#pim.map.getETA): 使用 Apple 地图快速估算两地之间的行程时间和距离（需要联网）。不传 origin 时从当前位置出发（需打开 Cove）。
+- [`pim.map.showMap`](#pim.map.showMap): 在 Cove 内显示可交互的 Apple 地图弹窗（可带图钉），并等待用户轻点图钉或关闭地图。
 - [`pim.map.open`](#pim.map.open): 打开 Apple 地图，显示地点、搜索结果或前往指定地点的路线。Cove 会切到后台。
 - [`pim.alarm.isAvailable`](#pim.alarm.isAvailable): 检查能否设置闹钟和计时器。需要 iOS 26 或更高版本，并且当前 Cove 版本支持此功能。
 - [`pim.alarm.getAuthState`](#pim.alarm.getAuthState): 检查 Cove 是否可以设置闹钟。
 - [`pim.alarm.requestAuth`](#pim.alarm.requestAuth): 首次调用时询问用户是否允许 Cove 设置闹钟和计时器，之后会立即返回结果。
-- [`pim.alarm.create`](#pim.alarm.create): 设置闹钟或计时器，像“时钟”App 一样响铃，即使设备处于静音模式也会响。请仅选择一种设置方式：duration 用于计时，date 用于在指定时刻响一次，hour 和 minute 用于在下一次到达该时刻时响铃，或按指定星期几每周重复。
-- [`pim.alarm.list`](#pim.alarm.list): 获取 Cove 设置且尚未结束的闹钟和计时器。
+- [`pim.alarm.create`](#pim.alarm.create): 创建一个像“时钟”App 一样响铃的闹钟或计时器，即使开启静音模式也会响铃。以下参数必须且只能传一组：duration（计时器）、date（在指定时刻响一次），或 hour 和 minute（下一次到达该时间，或按 weekdays 每周重复）。
+- [`pim.alarm.update`](#pim.alarm.update): 按 id 原地更新现有闹钟或计时器；如果已启用，则重新安排响铃时间。
+- [`pim.alarm.setEnabled`](#pim.alarm.setEnabled): 关闭闹钟并保留其配置，或使用同一 id 重新启用并安排响铃时间。
+- [`pim.alarm.list`](#pim.alarm.list): 列出 Cove 已设置且尚未结束的闹钟和计时器，包括已停用但仍保留的闹钟。
 - [`pim.alarm.delete`](#pim.alarm.delete): 取消闹钟或计时器。
 - [`pim.alarm.pause`](#pim.alarm.pause): 暂停正在运行的计时器。
 - [`pim.alarm.resume`](#pim.alarm.resume): 继续已暂停的计时器。
 - [`pim.alarm.stop`](#pim.alarm.stop): 停止正在响铃的闹钟或计时器。
+- [`pim.alarm.snooze`](#pim.alarm.snooze): 使用配置的 postAlert 时长让正在响铃的闹钟稍后提醒，同时保留其重复计划。
 - [`pim.weather.getCurrent`](#pim.weather.getCurrent): 从 Apple 的“天气”获取当前天气，需要联网。省略 latitude 和 longitude 时使用当前位置，此时 Cove 必须处于打开状态。展示数据时请注明来源。
 - [`pim.weather.getDaily`](#pim.weather.getDaily): 从 Apple 的“天气”获取未来几天的预报，需要联网。省略 latitude 和 longitude 时使用当前位置，此时 Cove 必须处于打开状态。
-- [`pim.health.requestAccess`](#pim.health.requestAccess): 询问用户允许 Cove 读取和保存哪些“健康”数据。每种数据类型的系统授权面板只显示一次。“健康”不会告知读取请求是否被拒绝，被拒绝的数据会显示为空。
+- [`pim.health.requestAccess`](#pim.health.requestAccess): 询问用户允许 Cove 读取和保存哪些“健康”数据（每种类型系统弹窗仅显示一次）。“健康”不会告知读取权限是否被拒：被拒的数据只会显示为空。
 - [`pim.health.getRequestStatus`](#pim.health.getRequestStatus): 检查请求这些数据类型的权限时，是否会显示“健康”授权面板。shouldRequest 表示会显示，unnecessary 表示无需显示。
-- [`pim.health.querySteps`](#pim.health.querySteps): 获取两个时刻之间的步数，默认为今天截至目前的步数。
+- [`pim.health.querySteps`](#pim.health.querySteps): 查询两个时刻之间的步数（默认为今天截至目前）。
 - [`pim.health.queryHeartRate`](#pim.health.queryHeartRate): 获取指定时段内最近一次心率，以及该时段的平均值、最小值和最大值。默认查询最近 24 小时。
 - [`pim.health.querySleep`](#pim.health.querySleep): 获取指定时段的睡眠数据，以分钟计。默认查询最近 24 小时。
 - [`pim.health.queryWorkouts`](#pim.health.queryWorkouts): 获取指定时段的体能训练记录，按时间从新到旧排列。默认查询最近 30 天。
-- [`pim.health.queryActiveEnergy`](#pim.health.queryActiveEnergy): 获取两个时刻之间消耗的活动能量，默认为今天截至目前的消耗量。
-- [`pim.health.queryDistance`](#pim.health.queryDistance): 获取两个时刻之间步行和跑步的距离，默认为今天截至目前的距离。
+- [`pim.health.queryActiveEnergy`](#pim.health.queryActiveEnergy): 查询两个时刻之间消耗的活动能量（默认为今天截至目前）。
+- [`pim.health.queryBasalEnergy`](#pim.health.queryBasalEnergy): 查询两个时刻之间消耗的基础（静息）能量（默认为今天截至目前）。
+- [`pim.health.queryDistance`](#pim.health.queryDistance): 查询两个时刻之间的步行和跑步距离（默认为今天截至目前）。
+- [`pim.health.queryFlightsClimbed`](#pim.health.queryFlightsClimbed): 查询两个时刻之间已爬楼层数（默认为今天截至目前）。
+- [`pim.health.queryMindfulMinutes`](#pim.health.queryMindfulMinutes): 查询两个时刻之间记录的正念分钟数（默认为今天截至目前）。
+- [`pim.health.queryRestingHeartRate`](#pim.health.queryRestingHeartRate): 查询指定时间范围内最新的静息心率样本（默认为任意时间）。
+- [`pim.health.queryBloodOxygen`](#pim.health.queryBloodOxygen): 查询指定时间范围内最新的血氧饱和度 (SpO2) 读数（默认为任意时间）。
+- [`pim.health.queryBodyTemperature`](#pim.health.queryBodyTemperature): 查询指定时间范围内最新的体温或睡眠手腕温度读数（默认为任意时间）。
+- [`pim.health.queryHeartRateVariability`](#pim.health.queryHeartRateVariability): 查询指定时间范围内最新的心率变异性 (SDNN) 读数（默认为任意时间）。
+- [`pim.health.queryRespiratoryRate`](#pim.health.queryRespiratoryRate): 查询指定时间范围内最新的呼吸频率读数（默认为任意时间）。
 - [`pim.health.queryWeight`](#pim.health.queryWeight): 获取指定时段内最近一次体重记录，默认不限制开始时间。
 - [`pim.health.saveWeight`](#pim.health.saveWeight): 将体重记录保存到“健康”。
 - [`pim.health.saveWorkout`](#pim.health.saveWorkout): 将已完成的体能训练保存到“健康”。如果提供了能量消耗和距离，也会一并保存。
@@ -1528,16 +1541,16 @@ cove call pim.map.search '{"query":"coffee","latitude":48.8584,"longitude":2.294
 
 ### pim.map.getDirections
 
-通过 Apple 地图获取两个地点之间的路线，包括距离、出行时间和逐步指引。需要联网。省略 origin 时从当前位置出发，此时 Cove 必须处于打开状态。
+使用 Apple 地图获取两地之间的路线：距离、行程时间和分步导航指引（需要联网）。不传 origin 时从当前位置出发（需打开 Cove）。
 
 **用法**
 
 ```python
-cove.pim.map.get_directions(destination=…, origin=None, transport="automobile", departure_date=None, steps=True)
+cove.pim.map.get_directions(destination=…, origin=None, transport="automobile", departure_date=None, steps=True, alternates=False)
 ```
 
 ```js
-await pim.map.getDirections({ destination, origin?, transport?, departureDate?, steps? })
+await pim.map.getDirections({ destination, origin?, transport?, departureDate?, steps?, alternates? })
 ```
 
 ```sh
@@ -1548,15 +1561,16 @@ cove call pim.map.getDirections '{"destination": …}'
 
 | 参数 | 类型 | 必填 | 默认值 | 说明 |
 | --- | --- | --- | --- | --- |
-| `destination` | any | 是 |  | 目的地，可用地址、地点名称或 { latitude, longitude, name? }。 |
-| `origin` | any | 否 |  | 出发地，可用地址、地点名称或 { latitude, longitude }。默认为当前位置。 |
+| `destination` | any | 是 |  | 目的地：地址或地点名称，或 { latitude, longitude, name? }。 |
+| `origin` | any | 否 |  | 出发地：地址或地点名称，或 { latitude, longitude }。默认：当前位置。 |
 | `transport` | string | 否 | `"automobile"` | automobile、walking 或 transit。 可选值为 `automobile`, `walking`, `transit`。 |
-| `departureDate` (Python `departure_date`) | string | 否 |  | 出发时间（ISO 8601），默认为当前时间。 |
-| `steps` | boolean | 否 | `true` | 是否包含逐步指引。 |
+| `departureDate` (Python `departure_date`) | string | 否 |  | 出发时间 (ISO 8601)。默认：现在。 |
+| `steps` | boolean | 否 | `true` | 是否包含分步指引。 |
+| `alternates` | boolean | 否 | `false` | 为 true 时同时请求备选路线，并在 routes 数组中包含返回的所有路线。 |
 
 **返回值**
 
-`object`: { distance (米), expectedTravelTime (秒), expectedDepartureDate, expectedArrivalDate, name, advisoryNotices, steps: [{ instructions, distance, notice }] }。公共交通路线通常提供时间，但可能没有逐步指引。
+`object`: { distance (米), expectedTravelTime (秒), expectedDepartureDate, expectedArrivalDate, name, advisoryNotices, steps: [{ instructions, distance, notice }], routes? (当 alternates 为 true 时) }。公共交通路线通常只有时间，没有分步指引。
 
 **错误**
 
@@ -1585,6 +1599,131 @@ const route = await pim.map.getDirections({ origin: { latitude: 48.8584, longitu
 
 ```sh
 cove call pim.map.getDirections '{"destination":"Louvre, Paris","transport":"walking"}'
+```
+
+<a id="pim.map.getETA"></a>
+
+### pim.map.getETA
+
+使用 Apple 地图快速估算两地之间的行程时间和距离（需要联网）。不传 origin 时从当前位置出发（需打开 Cove）。
+
+**用法**
+
+```python
+cove.pim.map.get_eta(destination=…, origin=None, transport="automobile", departure_date=None)
+```
+
+```js
+await pim.map.getETA({ destination, origin?, transport?, departureDate? })
+```
+
+```sh
+cove call pim.map.getETA '{"destination": …}'
+```
+
+**参数**
+
+| 参数 | 类型 | 必填 | 默认值 | 说明 |
+| --- | --- | --- | --- | --- |
+| `destination` | any | 是 |  | 目的地：地址或地点名称，或 { latitude, longitude, name? }。 |
+| `origin` | any | 否 |  | 出发地：地址或地点名称，或 { latitude, longitude }。默认：当前位置。 |
+| `transport` | string | 否 | `"automobile"` | automobile、walking 或 transit。 可选值为 `automobile`, `walking`, `transit`。 |
+| `departureDate` (Python `departure_date`) | string | 否 |  | 出发时间 (ISO 8601)。默认：现在。 |
+
+**返回值**
+
+`object`: { distance (米), expectedTravelTime (秒), expectedDepartureDate (ISO 8601), expectedArrivalDate (ISO 8601) }。
+
+**错误**
+
+- `invalid-input`: 参数缺失、类型错误或值超出允许范围。
+- `permission-denied`: 用户未授予位置权限，可在“设置”›“App”›“Cove”中更改。
+- `needs-foreground`: Cove 未在前台，例如通过小组件按钮或在后台运行的快捷指令调用时。
+
+任何调用也可能报 `capability-unavailable`、`busy`、`timeout`、`cancelled` 或 `native-error`。[错误](../concepts.md#errors)
+
+**可用场景**
+
+任何位置：Python、Cove Node、终端、“快捷指令”、小组件按钮与刷新脚本、链接。 首次调用会请求位置权限，请先在 Cove 打开时调用一次。 终端中的程序（`cove call`、Python 及其他 Linux 程序）需要在 Cove 中进行一次“允许”授权；Cove Node 则不需要。 超过 120 秒会报 `timeout`。
+
+**引入版本**: Cove 2.60
+
+**示例**
+
+```python
+eta = cove.pim.map.get_eta(origin={"latitude": 48.8584, "longitude": 2.2945}, destination="Louvre, Paris", transport="walking")
+print(eta["expectedTravelTime"] / 60)
+```
+
+```js
+const eta = await pim.map.getETA({ origin: { latitude: 48.8584, longitude: 2.2945 }, destination: 'Louvre, Paris', transport: 'walking' });
+```
+
+```sh
+cove call pim.map.getETA '{"destination":"Louvre, Paris","transport":"walking"}'
+```
+
+<a id="pim.map.showMap"></a>
+
+### pim.map.showMap
+
+在 Cove 内显示可交互的 Apple 地图弹窗（可带图钉），并等待用户轻点图钉或关闭地图。
+
+**用法**
+
+```python
+cove.pim.map.show_map(latitude=None, longitude=None, latitude_delta=0.05, longitude_delta=0.05, annotations=None, shows_user_location=False, title=None)
+```
+
+```js
+await pim.map.showMap({ latitude?, longitude?, latitudeDelta?, longitudeDelta?, annotations?, showsUserLocation?, title? })
+```
+
+```sh
+cove call pim.map.showMap ['{…}']
+```
+
+**参数**
+
+| 参数 | 类型 | 必填 | 默认值 | 说明 |
+| --- | --- | --- | --- | --- |
+| `latitude` | number | 否 |  | 中心点纬度（需与 longitude 配合使用）。 |
+| `longitude` | number | 否 |  | 中心点经度（需与 latitude 配合使用）。 |
+| `latitudeDelta` (Python `latitude_delta`) | number | 否 | `0.05` | 南北跨度（单位：度）。 |
+| `longitudeDelta` (Python `longitude_delta`) | number | 否 | `0.05` | 东西跨度（单位：度）。 |
+| `annotations` | array | 否 |  | 要显示的图钉：[{ id?, latitude, longitude, title?, subtitle? }]。 |
+| `showsUserLocation` (Python `shows_user_location`) | boolean | 否 | `false` | 是否在地图上显示用户当前位置圆点。 |
+| `title` | string | 否 |  | 地图弹窗的导航栏标题。 |
+
+**返回值**
+
+`object`: 被轻点的标注 { id, latitude, longitude, title, subtitle }，关闭时返回 { closed: true }。
+
+**错误**
+
+- `invalid-input`: 参数缺失、类型错误或值超出允许范围。
+- `needs-foreground`: Cove 未在前台，例如通过小组件按钮或在后台运行的快捷指令调用时。
+
+任何调用也可能报 `capability-unavailable`、`busy`、`timeout`、`cancelled` 或 `native-error`。[错误](../concepts.md#errors)
+
+**可用场景**
+
+会在屏幕上显示内容，因此 Cove 必须处于打开状态：使用 Cove 期间，可在 Cove Node、Python 和终端中调用。无法通过小组件按钮、小组件刷新脚本或在后台运行的“快捷指令”调用。 超过 3600 秒会报 `timeout`。
+
+**引入版本**: Cove 2.60
+
+**示例**
+
+```python
+picked = cove.pim.map.show_map(latitude=37.7749, longitude=-122.4194, annotations=[{"id": "sf", "latitude": 37.7749, "longitude": -122.4194, "title": "San Francisco"}])
+```
+
+```js
+const picked = await pim.map.showMap({ latitude: 37.7749, longitude: -122.4194, annotations: [{ id: 'sf', latitude: 37.7749, longitude: -122.4194, title: 'San Francisco' }] });
+```
+
+```sh
+cove call pim.map.showMap '{"latitude":37.7749,"longitude":-122.4194}'
 ```
 
 <a id="pim.map.open"></a>
@@ -1813,16 +1952,16 @@ cove call pim.alarm.requestAuth
 
 ### pim.alarm.create
 
-设置闹钟或计时器，像“时钟”App 一样响铃，即使设备处于静音模式也会响。请仅选择一种设置方式：duration 用于计时，date 用于在指定时刻响一次，hour 和 minute 用于在下一次到达该时刻时响铃，或按指定星期几每周重复。
+创建一个像“时钟”App 一样响铃的闹钟或计时器，即使开启静音模式也会响铃。以下参数必须且只能传一组：duration（计时器）、date（在指定时刻响一次），或 hour 和 minute（下一次到达该时间，或按 weekdays 每周重复）。
 
 **用法**
 
 ```python
-cove.pim.alarm.create(duration=None, date=None, hour=None, minute=None, weekdays=None, title="Cove", snooze_duration=540)
+cove.pim.alarm.create(duration=None, date=None, hour=None, minute=None, weekdays=None, title="Cove", snooze_duration=540, countdown_title=None, snooze=None, snooze_text=None, secondary_action=None, secondary_text=None, secondary_icon=None, tint_color=None, sound=None, pre_alert=None, post_alert=None)
 ```
 
 ```js
-await pim.alarm.create({ duration?, date?, hour?, minute?, weekdays?, title?, snoozeDuration? })
+await pim.alarm.create({ duration?, date?, hour?, minute?, weekdays?, title?, snoozeDuration?, countdownTitle?, snooze?, snoozeText?, secondaryAction?, secondaryText?, secondaryIcon?, tintColor?, sound?, preAlert?, postAlert? })
 ```
 
 ```sh
@@ -1833,17 +1972,27 @@ cove call pim.alarm.create ['{…}']
 
 | 参数 | 类型 | 必填 | 默认值 | 说明 |
 | --- | --- | --- | --- | --- |
-| `duration` | number | 否 |  | 计时，从现在起的秒数，范围为 1 秒到 7 天。 |
-| `date` | string | 否 |  | 在此时刻响一次，须为未来的 ISO 8601 时间。 |
-| `hour` | number | 否 |  | 设备时钟上的小时（0–23），与 minute 配合使用。 |
-| `minute` | number | 否 |  | 分钟（0–59），与 hour 配合使用。 |
-| `weekdays` | array | 否 |  | 与 hour 和 minute 配合使用，指定每周重复的日期。1 = 星期日 ... 7 = 星期六。默认只响一次。 |
+| `duration` | number | 否 |  | 计时器：从现在开始的秒数（1 秒至 7 天）。 |
+| `date` | string | 否 |  | 仅在此刻响一次（ISO 8601，须为未来时间）。 |
+| `hour` | number | 否 |  | 设备时钟的小时（0-23），需与 minute 配合使用。 |
+| `minute` | number | 否 |  | 设备时钟的分钟（0-59），需与 hour 配合使用。 |
+| `weekdays` | array | 否 |  | 与 hour 和 minute 配合使用：在这些天重复，1 = 星期日 ... 7 = 星期六。默认：仅一次。 |
 | `title` | string | 否 | `"Cove"` | 闹钟响铃时显示的文字。 |
-| `snoozeDuration` (Python `snooze_duration`) | number | 否 | `540` | 轻点“稍后提醒”后的等待秒数，范围为 60 到 3600。0 表示隐藏“稍后提醒”按钮。仅适用于闹钟。 |
+| `snoozeDuration` (Python `snooze_duration`) | number | 否 | `540` | 点击“稍后提醒”等待的秒数（60 至 3600）；设为 0 则不显示该按钮。postAlert 的别名，不适用于计时器。 |
+| `countdownTitle` (Python `countdown_title`) | string | 否 |  | 倒计时或暂停时显示的标题（默认为 title）。 |
+| `snooze` | boolean | 否 |  | 定时闹钟是否显示“稍后提醒”按钮（false 表示禁用）。 |
+| `snoozeText` (Python `snooze_text`) | string | 否 |  | “稍后提醒”按钮的自定义文案。 |
+| `secondaryAction` (Python `secondary_action`) | string | 否 |  | 响铃提示上的辅助按钮：snooze、openApp 或 none。 可选值为 `snooze`, `openApp`, `none`。 |
+| `secondaryText` (Python `secondary_text`) | string | 否 |  | 辅助按钮的自定义文案。 |
+| `secondaryIcon` (Python `secondary_icon`) | string | 否 |  | 辅助按钮的 SF Symbol 名称。 |
+| `tintColor` (Python `tint_color`) | string | 否 |  | 闹钟色调的十六进制颜色（如 #FF6600）或颜色名称。 |
+| `sound` | string | 否 |  | 自定义提示音文件名；省略则使用默认闹钟铃声。 |
+| `preAlert` (Python `pre_alert`) | number | 否 |  | 定时闹钟响铃前的预提醒倒计时秒数（1 秒至 7 天）。 |
+| `postAlert` (Python `post_alert`) | number | 否 |  | “稍后提醒”倒计时秒数（60 至 3600，设为 0 表示无）。会覆盖 snoozeDuration。 |
 
 **返回值**
 
-`object`: 返回闹钟信息 { id, title, state, kind (timer、once 或 time), duration, date, hour, minute, weekdays }。
+`object`: 闹钟对象：{ id, title, state, enabled, nextFireDate, kind (timer、once 或 time), duration, date, hour, minute, weekdays, preAlert, postAlert }。
 
 **错误**
 
@@ -1874,11 +2023,145 @@ const timer = await pim.alarm.create({ duration: 600, title: 'Tea' });
 cove call pim.alarm.create '{"duration":600,"title":"Tea"}'
 ```
 
+<a id="pim.alarm.update"></a>
+
+### pim.alarm.update
+
+按 id 原地更新现有闹钟或计时器；如果已启用，则重新安排响铃时间。
+
+**用法**
+
+```python
+cove.pim.alarm.update(id=…, duration=None, date=None, hour=None, minute=None, weekdays=None, title=None, countdown_title=None, snooze=None, snooze_text=None, secondary_action=None, secondary_text=None, secondary_icon=None, tint_color=None, sound=None, pre_alert=None, post_alert=None, snooze_duration=None)
+```
+
+```js
+await pim.alarm.update({ id, duration?, date?, hour?, minute?, weekdays?, title?, countdownTitle?, snooze?, snoozeText?, secondaryAction?, secondaryText?, secondaryIcon?, tintColor?, sound?, preAlert?, postAlert?, snoozeDuration? })
+```
+
+```sh
+cove call pim.alarm.update '{"id": …}'
+```
+
+**参数**
+
+| 参数 | 类型 | 必填 | 默认值 | 说明 |
+| --- | --- | --- | --- | --- |
+| `id` | string | 是 |  | 闹钟的 id。 |
+| `duration` | number | 否 |  | 新的计时器时长（秒，1 秒至 7 天）。 |
+| `date` | string | 否 |  | 新的单次日期（ISO 8601，须为未来时间）。 |
+| `hour` | number | 否 |  | 新的小时（0-23）。 |
+| `minute` | number | 否 |  | 新的分钟（0-59）。 |
+| `weekdays` | array | 否 |  | 新的重复星期（1 = 星期日 ... 7 = 星期六）；传 [] 可清除重复。 |
+| `title` | string | 否 |  | 新标题。 |
+| `countdownTitle` (Python `countdown_title`) | string | 否 |  | 新的倒计时标题。 |
+| `snooze` | boolean | 否 |  | 是否启用稍后提醒。 |
+| `snoozeText` (Python `snooze_text`) | string | 否 |  | 新的“稍后提醒”按钮文案。 |
+| `secondaryAction` (Python `secondary_action`) | string | 否 |  | 新的辅助按钮操作。 可选值为 `snooze`, `openApp`, `none`。 |
+| `secondaryText` (Python `secondary_text`) | string | 否 |  | 新的辅助按钮文案。 |
+| `secondaryIcon` (Python `secondary_icon`) | string | 否 |  | 新的辅助按钮 SF Symbol 名称。 |
+| `tintColor` (Python `tint_color`) | string | 否 |  | 新的色调颜色。 |
+| `sound` | string | 否 |  | 新的铃声名称。 |
+| `preAlert` (Python `pre_alert`) | number | 否 |  | 新的预提醒倒计时秒数。 |
+| `postAlert` (Python `post_alert`) | number | 否 |  | 新的稍后提醒时长（秒，60 至 3600，设为 0 表示无）。 |
+| `snoozeDuration` (Python `snooze_duration`) | number | 否 |  | postAlert 的别名。 |
+
+**返回值**
+
+`object`: 更新后的闹钟：{ id, title, state, enabled, nextFireDate, kind, duration, date, hour, minute, weekdays, preAlert, postAlert }。
+
+**错误**
+
+- `invalid-input`: 参数缺失、类型错误或值超出允许范围。
+- `permission-denied`: 用户未授予闹钟权限，可在“设置”›“App”›“Cove”中更改。
+- `needs-foreground`: Cove 未在前台，例如通过小组件按钮或在后台运行的快捷指令调用时。
+
+任何调用也可能报 `capability-unavailable`、`busy`、`timeout`、`cancelled` 或 `native-error`。[错误](../concepts.md#errors)
+
+**可用场景**
+
+任何位置：Python、Cove Node、终端、“快捷指令”、小组件按钮与刷新脚本、链接。 首次调用会请求闹钟权限，请先在 Cove 打开时调用一次。 超过 120 秒会报 `timeout`。
+
+**引入版本**: Cove 2.60
+
+**示例**
+
+```python
+cove.pim.alarm.update(id=alarm["id"], hour=8, minute=0, title="Later wake up")
+```
+
+```js
+await pim.alarm.update({ id: alarm.id, hour: 8, minute: 0, title: 'Later wake up' });
+```
+
+```sh
+cove call pim.alarm.update '{"id":"...","hour":8,"minute":0}'
+```
+
+<a id="pim.alarm.setEnabled"></a>
+
+### pim.alarm.setEnabled
+
+关闭闹钟并保留其配置，或使用同一 id 重新启用并安排响铃时间。
+
+**用法**
+
+```python
+cove.pim.alarm.set_enabled(id=…, enabled=…)
+```
+
+```js
+await pim.alarm.setEnabled({ id, enabled })
+```
+
+```sh
+cove call pim.alarm.setEnabled '{"id": …, "enabled": …}'
+```
+
+**参数**
+
+| 参数 | 类型 | 必填 | 默认值 | 说明 |
+| --- | --- | --- | --- | --- |
+| `id` | string | 是 |  | 闹钟的 id。 |
+| `enabled` | boolean | 是 |  | true 为安排闹钟，false 为停用但保留记录。 |
+
+**返回值**
+
+`object`: 更新后的闹钟对象，包含 enabled 和 state（scheduled 或 disabled）。
+
+**错误**
+
+- `invalid-input`: 参数缺失、类型错误或值超出允许范围。
+- `permission-denied`: 用户未授予闹钟权限，可在“设置”›“App”›“Cove”中更改。
+- `needs-foreground`: Cove 未在前台，例如通过小组件按钮或在后台运行的快捷指令调用时。
+
+任何调用也可能报 `capability-unavailable`、`busy`、`timeout`、`cancelled` 或 `native-error`。[错误](../concepts.md#errors)
+
+**可用场景**
+
+任何位置：Python、Cove Node、终端、“快捷指令”、小组件按钮与刷新脚本、链接。 首次调用会请求闹钟权限，请先在 Cove 打开时调用一次。 超过 120 秒会报 `timeout`。
+
+**引入版本**: Cove 2.60
+
+**示例**
+
+```python
+cove.pim.alarm.set_enabled(id=alarm["id"], enabled=False)
+```
+
+```js
+await pim.alarm.setEnabled({ id: alarm.id, enabled: false });
+```
+
+```sh
+cove call pim.alarm.setEnabled '{"id":"...","enabled":false}'
+```
+
 <a id="pim.alarm.list"></a>
 
 ### pim.alarm.list
 
-获取 Cove 设置且尚未结束的闹钟和计时器。
+列出 Cove 已设置且尚未结束的闹钟和计时器，包括已停用但仍保留的闹钟。
 
 **用法**
 
@@ -1900,7 +2183,7 @@ cove call pim.alarm.list
 
 **返回值**
 
-`array`: [{ id, title, state (scheduled、countdown、paused 或 alerting), kind, duration, date, hour, minute, weekdays }]
+`array`: [{ id, title, state (scheduled、countdown、paused、alerting 或 disabled), enabled, nextFireDate, kind, duration, date, hour, minute, weekdays, preAlert, postAlert }]
 
 **错误**
 
@@ -1916,7 +2199,7 @@ cove call pim.alarm.list
 
 ```python
 for a in cove.pim.alarm.list():
-    print(a["id"], a["title"], a["state"])
+    print(a["id"], a["title"], a["state"], a["enabled"])
 ```
 
 ```js
@@ -2151,6 +2434,62 @@ await pim.alarm.stop({ id: alarmId });
 cove call pim.alarm.stop '{"id":"..."}'
 ```
 
+<a id="pim.alarm.snooze"></a>
+
+### pim.alarm.snooze
+
+使用配置的 postAlert 时长让正在响铃的闹钟稍后提醒，同时保留其重复计划。
+
+**用法**
+
+```python
+cove.pim.alarm.snooze(id=…)
+```
+
+```js
+await pim.alarm.snooze({ id })
+```
+
+```sh
+cove call pim.alarm.snooze '{"id": …}'
+```
+
+**参数**
+
+| 参数 | 类型 | 必填 | 默认值 | 说明 |
+| --- | --- | --- | --- | --- |
+| `id` | string | 是 |  | 正在响铃的闹钟 id。 |
+
+**返回值**
+
+无返回内容（null）。
+
+**错误**
+
+- `invalid-input`: 参数缺失、类型错误或值超出允许范围。
+
+任何调用也可能报 `capability-unavailable`、`busy`、`timeout`、`cancelled` 或 `native-error`。[错误](../concepts.md#errors)
+
+**可用场景**
+
+任何位置：Python、Cove Node、终端、“快捷指令”、小组件按钮与刷新脚本、链接。 超过 30 秒会报 `timeout`。
+
+**引入版本**: Cove 2.60
+
+**示例**
+
+```python
+cove.pim.alarm.snooze(id=alarm_id)
+```
+
+```js
+await pim.alarm.snooze({ id: alarmId });
+```
+
+```sh
+cove call pim.alarm.snooze '{"id":"..."}'
+```
+
 ## pim.weather
 
 <a id="pim.weather.getCurrent"></a>
@@ -2280,7 +2619,7 @@ cove call pim.weather.getDaily '{"latitude":52.52,"longitude":13.405,"days":3}' 
 
 ### pim.health.requestAccess
 
-询问用户允许 Cove 读取和保存哪些“健康”数据。每种数据类型的系统授权面板只显示一次。“健康”不会告知读取请求是否被拒绝，被拒绝的数据会显示为空。
+询问用户允许 Cove 读取和保存哪些“健康”数据（每种类型系统弹窗仅显示一次）。“健康”不会告知读取权限是否被拒：被拒的数据只会显示为空。
 
 **用法**
 
@@ -2300,8 +2639,8 @@ cove call pim.health.requestAccess ['{…}']
 
 | 参数 | 类型 | 必填 | 默认值 | 说明 |
 | --- | --- | --- | --- | --- |
-| `read` | array | 否 |  | 要读取的数据类型：steps、heartRate、sleep、workouts、activeEnergy、distance、weight。默认为全部。 |
-| `write` | array | 否 |  | 要保存的数据类型：weight、workouts、activeEnergy、distance。默认不保存任何类型。 |
+| `read` | array | 否 |  | 要读取的类型：steps、heartRate、restingHeartRate、bloodOxygen、oxygenSaturation、bodyTemperature、heartRateVariability、heartRateVariabilitySDNN、respiratoryRate、sleep、mindfulMinutes、mindfulSession、workouts、activeEnergy、basalEnergy、basalEnergyBurned、distance、flightsClimbed、weight。默认：全部。 |
+| `write` | array | 否 |  | 要保存的类型：weight、workouts、activeEnergy、distance。默认：无。 |
 
 **返回值**
 
@@ -2398,16 +2737,16 @@ cove call pim.health.getRequestStatus
 
 ### pim.health.querySteps
 
-获取两个时刻之间的步数，默认为今天截至目前的步数。
+查询两个时刻之间的步数（默认为今天截至目前）。
 
 **用法**
 
 ```python
-cove.pim.health.query_steps(start_date=None, end_date=None)
+cove.pim.health.query_steps(start_date=None, end_date=None, days=None)
 ```
 
 ```js
-await pim.health.querySteps({ startDate?, endDate? })
+await pim.health.querySteps({ startDate?, endDate?, days? })
 ```
 
 ```sh
@@ -2418,12 +2757,13 @@ cove call pim.health.querySteps ['{…}']
 
 | 参数 | 类型 | 必填 | 默认值 | 说明 |
 | --- | --- | --- | --- | --- |
-| `startDate` (Python `start_date`) | string | 否 |  | ISO 8601，默认为 endDate 当天零点。 |
-| `endDate` (Python `end_date`) | string | 否 |  | ISO 8601 日期或日期时间，默认为当前时间。 |
+| `startDate` (Python `start_date`) | string | 否 |  | ISO 8601。默认：endDate 当天开始时间（或 endDate 减去 days 天）。 |
+| `endDate` (Python `end_date`) | string | 否 |  | ISO 8601 日期或日期时间。默认：现在。 |
+| `days` | number | 否 |  | 未指定 startDate 时，从 endDate 往前推的天数。 |
 
 **返回值**
 
-`object`: { value, hasData, startDate, endDate }。“健康”未返回数据时 hasData 为 false，可能没有步数记录，也可能未获读取权限。
+`object`: { value, hasData, startDate, endDate }；当“健康”未返回任何数据时（无步数或未授权读取），hasData 为 false。
 
 **错误**
 
@@ -2636,16 +2976,16 @@ cove call pim.health.queryWorkouts '{"limit":5}'
 
 ### pim.health.queryActiveEnergy
 
-获取两个时刻之间消耗的活动能量，默认为今天截至目前的消耗量。
+查询两个时刻之间消耗的活动能量（默认为今天截至目前）。
 
 **用法**
 
 ```python
-cove.pim.health.query_active_energy(start_date=None, end_date=None)
+cove.pim.health.query_active_energy(start_date=None, end_date=None, days=None)
 ```
 
 ```js
-await pim.health.queryActiveEnergy({ startDate?, endDate? })
+await pim.health.queryActiveEnergy({ startDate?, endDate?, days? })
 ```
 
 ```sh
@@ -2656,8 +2996,9 @@ cove call pim.health.queryActiveEnergy ['{…}']
 
 | 参数 | 类型 | 必填 | 默认值 | 说明 |
 | --- | --- | --- | --- | --- |
-| `startDate` (Python `start_date`) | string | 否 |  | ISO 8601，默认为 endDate 当天零点。 |
-| `endDate` (Python `end_date`) | string | 否 |  | ISO 8601 日期或日期时间，默认为当前时间。 |
+| `startDate` (Python `start_date`) | string | 否 |  | ISO 8601。默认：endDate 当天开始时间（或 endDate 减去 days 天）。 |
+| `endDate` (Python `end_date`) | string | 否 |  | ISO 8601 日期或日期时间。默认：现在。 |
+| `days` | number | 否 |  | 未指定 startDate 时，从 endDate 往前推的天数。 |
 
 **返回值**
 
@@ -2691,20 +3032,80 @@ console.log((await pim.health.queryActiveEnergy()).kcal);
 cove call pim.health.queryActiveEnergy | jq .kcal
 ```
 
-<a id="pim.health.queryDistance"></a>
+<a id="pim.health.queryBasalEnergy"></a>
 
-### pim.health.queryDistance
+### pim.health.queryBasalEnergy
 
-获取两个时刻之间步行和跑步的距离，默认为今天截至目前的距离。
+查询两个时刻之间消耗的基础（静息）能量（默认为今天截至目前）。
 
 **用法**
 
 ```python
-cove.pim.health.query_distance(start_date=None, end_date=None)
+cove.pim.health.query_basal_energy(start_date=None, end_date=None, days=None)
 ```
 
 ```js
-await pim.health.queryDistance({ startDate?, endDate? })
+await pim.health.queryBasalEnergy({ startDate?, endDate?, days? })
+```
+
+```sh
+cove call pim.health.queryBasalEnergy ['{…}']
+```
+
+**参数**
+
+| 参数 | 类型 | 必填 | 默认值 | 说明 |
+| --- | --- | --- | --- | --- |
+| `startDate` (Python `start_date`) | string | 否 |  | ISO 8601。默认：endDate 当天开始时间（或 endDate 减去 days 天）。 |
+| `endDate` (Python `end_date`) | string | 否 |  | ISO 8601 日期或日期时间。默认：现在。 |
+| `days` | number | 否 |  | 未指定 startDate 时，从 endDate 往前推的天数。 |
+
+**返回值**
+
+`object`: { kcal, hasData, startDate, endDate }
+
+**错误**
+
+- `invalid-input`: 参数缺失、类型错误或值超出允许范围。
+- `permission-denied`: 用户未授予健康权限，可在“设置”›“App”›“Cove”中更改。
+- `needs-foreground`: Cove 未在前台，例如通过小组件按钮或在后台运行的快捷指令调用时。
+
+任何调用也可能报 `capability-unavailable`、`busy`、`timeout`、`cancelled` 或 `native-error`。[错误](../concepts.md#errors)
+
+**可用场景**
+
+任何位置：Python、Cove Node、终端、“快捷指令”、小组件按钮与刷新脚本、链接。 首次调用会请求健康权限，请先在 Cove 打开时调用一次。 终端中的程序（`cove call`、Python 及其他 Linux 程序）需要在 Cove 中进行一次“允许”授权；Cove Node 则不需要。 超过 120 秒会报 `timeout`。
+
+**引入版本**: Cove 2.60
+
+**示例**
+
+```python
+print(cove.pim.health.query_basal_energy()["kcal"])
+```
+
+```js
+console.log((await pim.health.queryBasalEnergy()).kcal);
+```
+
+```sh
+cove call pim.health.queryBasalEnergy | jq .kcal
+```
+
+<a id="pim.health.queryDistance"></a>
+
+### pim.health.queryDistance
+
+查询两个时刻之间的步行和跑步距离（默认为今天截至目前）。
+
+**用法**
+
+```python
+cove.pim.health.query_distance(start_date=None, end_date=None, days=None)
+```
+
+```js
+await pim.health.queryDistance({ startDate?, endDate?, days? })
 ```
 
 ```sh
@@ -2715,8 +3116,9 @@ cove call pim.health.queryDistance ['{…}']
 
 | 参数 | 类型 | 必填 | 默认值 | 说明 |
 | --- | --- | --- | --- | --- |
-| `startDate` (Python `start_date`) | string | 否 |  | ISO 8601，默认为 endDate 当天零点。 |
-| `endDate` (Python `end_date`) | string | 否 |  | ISO 8601 日期或日期时间，默认为当前时间。 |
+| `startDate` (Python `start_date`) | string | 否 |  | ISO 8601。默认：endDate 当天开始时间（或 endDate 减去 days 天）。 |
+| `endDate` (Python `end_date`) | string | 否 |  | ISO 8601 日期或日期时间。默认：现在。 |
+| `days` | number | 否 |  | 未指定 startDate 时，从 endDate 往前推的天数。 |
 
 **返回值**
 
@@ -2748,6 +3150,421 @@ console.log((await pim.health.queryDistance()).meters);
 
 ```sh
 cove call pim.health.queryDistance | jq .meters
+```
+
+<a id="pim.health.queryFlightsClimbed"></a>
+
+### pim.health.queryFlightsClimbed
+
+查询两个时刻之间已爬楼层数（默认为今天截至目前）。
+
+**用法**
+
+```python
+cove.pim.health.query_flights_climbed(start_date=None, end_date=None, days=None)
+```
+
+```js
+await pim.health.queryFlightsClimbed({ startDate?, endDate?, days? })
+```
+
+```sh
+cove call pim.health.queryFlightsClimbed ['{…}']
+```
+
+**参数**
+
+| 参数 | 类型 | 必填 | 默认值 | 说明 |
+| --- | --- | --- | --- | --- |
+| `startDate` (Python `start_date`) | string | 否 |  | ISO 8601。默认：endDate 当天开始时间（或 endDate 减去 days 天）。 |
+| `endDate` (Python `end_date`) | string | 否 |  | ISO 8601 日期或日期时间。默认：现在。 |
+| `days` | number | 否 |  | 未指定 startDate 时，从 endDate 往前推的天数。 |
+
+**返回值**
+
+`object`: { flights, hasData, startDate, endDate }
+
+**错误**
+
+- `invalid-input`: 参数缺失、类型错误或值超出允许范围。
+- `permission-denied`: 用户未授予健康权限，可在“设置”›“App”›“Cove”中更改。
+- `needs-foreground`: Cove 未在前台，例如通过小组件按钮或在后台运行的快捷指令调用时。
+
+任何调用也可能报 `capability-unavailable`、`busy`、`timeout`、`cancelled` 或 `native-error`。[错误](../concepts.md#errors)
+
+**可用场景**
+
+任何位置：Python、Cove Node、终端、“快捷指令”、小组件按钮与刷新脚本、链接。 首次调用会请求健康权限，请先在 Cove 打开时调用一次。 终端中的程序（`cove call`、Python 及其他 Linux 程序）需要在 Cove 中进行一次“允许”授权；Cove Node 则不需要。 超过 120 秒会报 `timeout`。
+
+**引入版本**: Cove 2.60
+
+**示例**
+
+```python
+print(cove.pim.health.query_flights_climbed()["flights"])
+```
+
+```js
+console.log((await pim.health.queryFlightsClimbed()).flights);
+```
+
+```sh
+cove call pim.health.queryFlightsClimbed | jq .flights
+```
+
+<a id="pim.health.queryMindfulMinutes"></a>
+
+### pim.health.queryMindfulMinutes
+
+查询两个时刻之间记录的正念分钟数（默认为今天截至目前）。
+
+**用法**
+
+```python
+cove.pim.health.query_mindful_minutes(start_date=None, end_date=None, days=None)
+```
+
+```js
+await pim.health.queryMindfulMinutes({ startDate?, endDate?, days? })
+```
+
+```sh
+cove call pim.health.queryMindfulMinutes ['{…}']
+```
+
+**参数**
+
+| 参数 | 类型 | 必填 | 默认值 | 说明 |
+| --- | --- | --- | --- | --- |
+| `startDate` (Python `start_date`) | string | 否 |  | ISO 8601。默认：endDate 当天开始时间（或 endDate 减去 days 天）。 |
+| `endDate` (Python `end_date`) | string | 否 |  | ISO 8601 日期或日期时间。默认：现在。 |
+| `days` | number | 否 |  | 未指定 startDate 时，从 endDate 往前推的天数。 |
+
+**返回值**
+
+`object`: { totalMinutes, sessionCount, startDate, endDate }
+
+**错误**
+
+- `invalid-input`: 参数缺失、类型错误或值超出允许范围。
+- `permission-denied`: 用户未授予健康权限，可在“设置”›“App”›“Cove”中更改。
+- `needs-foreground`: Cove 未在前台，例如通过小组件按钮或在后台运行的快捷指令调用时。
+
+任何调用也可能报 `capability-unavailable`、`busy`、`timeout`、`cancelled` 或 `native-error`。[错误](../concepts.md#errors)
+
+**可用场景**
+
+任何位置：Python、Cove Node、终端、“快捷指令”、小组件按钮与刷新脚本、链接。 首次调用会请求健康权限，请先在 Cove 打开时调用一次。 终端中的程序（`cove call`、Python 及其他 Linux 程序）需要在 Cove 中进行一次“允许”授权；Cove Node 则不需要。 超过 120 秒会报 `timeout`。
+
+**引入版本**: Cove 2.60
+
+**示例**
+
+```python
+print(cove.pim.health.query_mindful_minutes(days=7)["totalMinutes"])
+```
+
+```js
+console.log((await pim.health.queryMindfulMinutes({ days: 7 })).totalMinutes);
+```
+
+```sh
+cove call pim.health.queryMindfulMinutes '{"days":7}'
+```
+
+<a id="pim.health.queryRestingHeartRate"></a>
+
+### pim.health.queryRestingHeartRate
+
+查询指定时间范围内最新的静息心率样本（默认为任意时间）。
+
+**用法**
+
+```python
+cove.pim.health.query_resting_heart_rate(start_date=None, end_date=None)
+```
+
+```js
+await pim.health.queryRestingHeartRate({ startDate?, endDate? })
+```
+
+```sh
+cove call pim.health.queryRestingHeartRate ['{…}']
+```
+
+**参数**
+
+| 参数 | 类型 | 必填 | 默认值 | 说明 |
+| --- | --- | --- | --- | --- |
+| `startDate` (Python `start_date`) | string | 否 |  | ISO 8601。默认：endDate 之前的任意时间。 |
+| `endDate` (Python `end_date`) | string | 否 |  | ISO 8601 日期或日期时间。默认：现在。 |
+
+**返回值**
+
+`object 或 null`: { bpm, date }；无可读样本时返回 null。
+
+**错误**
+
+- `invalid-input`: 参数缺失、类型错误或值超出允许范围。
+- `permission-denied`: 用户未授予健康权限，可在“设置”›“App”›“Cove”中更改。
+- `needs-foreground`: Cove 未在前台，例如通过小组件按钮或在后台运行的快捷指令调用时。
+
+任何调用也可能报 `capability-unavailable`、`busy`、`timeout`、`cancelled` 或 `native-error`。[错误](../concepts.md#errors)
+
+**可用场景**
+
+任何位置：Python、Cove Node、终端、“快捷指令”、小组件按钮与刷新脚本、链接。 首次调用会请求健康权限，请先在 Cove 打开时调用一次。 终端中的程序（`cove call`、Python 及其他 Linux 程序）需要在 Cove 中进行一次“允许”授权；Cove Node 则不需要。 超过 120 秒会报 `timeout`。
+
+**引入版本**: Cove 2.60
+
+**示例**
+
+```python
+print(cove.pim.health.query_resting_heart_rate())
+```
+
+```js
+console.log(await pim.health.queryRestingHeartRate());
+```
+
+```sh
+cove call pim.health.queryRestingHeartRate
+```
+
+<a id="pim.health.queryBloodOxygen"></a>
+
+### pim.health.queryBloodOxygen
+
+查询指定时间范围内最新的血氧饱和度 (SpO2) 读数（默认为任意时间）。
+
+**用法**
+
+```python
+cove.pim.health.query_blood_oxygen(start_date=None, end_date=None)
+```
+
+```js
+await pim.health.queryBloodOxygen({ startDate?, endDate? })
+```
+
+```sh
+cove call pim.health.queryBloodOxygen ['{…}']
+```
+
+**参数**
+
+| 参数 | 类型 | 必填 | 默认值 | 说明 |
+| --- | --- | --- | --- | --- |
+| `startDate` (Python `start_date`) | string | 否 |  | ISO 8601。默认：endDate 之前的任意时间。 |
+| `endDate` (Python `end_date`) | string | 否 |  | ISO 8601 日期或日期时间。默认：现在。 |
+
+**返回值**
+
+`object 或 null`: { percentage (0-100), date }；无可读样本时返回 null。
+
+**错误**
+
+- `invalid-input`: 参数缺失、类型错误或值超出允许范围。
+- `permission-denied`: 用户未授予健康权限，可在“设置”›“App”›“Cove”中更改。
+- `needs-foreground`: Cove 未在前台，例如通过小组件按钮或在后台运行的快捷指令调用时。
+
+任何调用也可能报 `capability-unavailable`、`busy`、`timeout`、`cancelled` 或 `native-error`。[错误](../concepts.md#errors)
+
+**可用场景**
+
+任何位置：Python、Cove Node、终端、“快捷指令”、小组件按钮与刷新脚本、链接。 首次调用会请求健康权限，请先在 Cove 打开时调用一次。 终端中的程序（`cove call`、Python 及其他 Linux 程序）需要在 Cove 中进行一次“允许”授权；Cove Node 则不需要。 超过 120 秒会报 `timeout`。
+
+**引入版本**: Cove 2.60
+
+**示例**
+
+```python
+print(cove.pim.health.query_blood_oxygen())
+```
+
+```js
+console.log(await pim.health.queryBloodOxygen());
+```
+
+```sh
+cove call pim.health.queryBloodOxygen
+```
+
+<a id="pim.health.queryBodyTemperature"></a>
+
+### pim.health.queryBodyTemperature
+
+查询指定时间范围内最新的体温或睡眠手腕温度读数（默认为任意时间）。
+
+**用法**
+
+```python
+cove.pim.health.query_body_temperature(start_date=None, end_date=None)
+```
+
+```js
+await pim.health.queryBodyTemperature({ startDate?, endDate? })
+```
+
+```sh
+cove call pim.health.queryBodyTemperature ['{…}']
+```
+
+**参数**
+
+| 参数 | 类型 | 必填 | 默认值 | 说明 |
+| --- | --- | --- | --- | --- |
+| `startDate` (Python `start_date`) | string | 否 |  | ISO 8601。默认：endDate 之前的任意时间。 |
+| `endDate` (Python `end_date`) | string | 否 |  | ISO 8601 日期或日期时间。默认：现在。 |
+
+**返回值**
+
+`object 或 null`: { celsius, date }；无可读样本时返回 null。
+
+**错误**
+
+- `invalid-input`: 参数缺失、类型错误或值超出允许范围。
+- `permission-denied`: 用户未授予健康权限，可在“设置”›“App”›“Cove”中更改。
+- `needs-foreground`: Cove 未在前台，例如通过小组件按钮或在后台运行的快捷指令调用时。
+
+任何调用也可能报 `capability-unavailable`、`busy`、`timeout`、`cancelled` 或 `native-error`。[错误](../concepts.md#errors)
+
+**可用场景**
+
+任何位置：Python、Cove Node、终端、“快捷指令”、小组件按钮与刷新脚本、链接。 首次调用会请求健康权限，请先在 Cove 打开时调用一次。 终端中的程序（`cove call`、Python 及其他 Linux 程序）需要在 Cove 中进行一次“允许”授权；Cove Node 则不需要。 超过 120 秒会报 `timeout`。
+
+**引入版本**: Cove 2.60
+
+**示例**
+
+```python
+print(cove.pim.health.query_body_temperature())
+```
+
+```js
+console.log(await pim.health.queryBodyTemperature());
+```
+
+```sh
+cove call pim.health.queryBodyTemperature
+```
+
+<a id="pim.health.queryHeartRateVariability"></a>
+
+### pim.health.queryHeartRateVariability
+
+查询指定时间范围内最新的心率变异性 (SDNN) 读数（默认为任意时间）。
+
+**用法**
+
+```python
+cove.pim.health.query_heart_rate_variability(start_date=None, end_date=None)
+```
+
+```js
+await pim.health.queryHeartRateVariability({ startDate?, endDate? })
+```
+
+```sh
+cove call pim.health.queryHeartRateVariability ['{…}']
+```
+
+**参数**
+
+| 参数 | 类型 | 必填 | 默认值 | 说明 |
+| --- | --- | --- | --- | --- |
+| `startDate` (Python `start_date`) | string | 否 |  | ISO 8601。默认：endDate 之前的任意时间。 |
+| `endDate` (Python `end_date`) | string | 否 |  | ISO 8601 日期或日期时间。默认：现在。 |
+
+**返回值**
+
+`object 或 null`: { ms, date }；无可读样本时返回 null。
+
+**错误**
+
+- `invalid-input`: 参数缺失、类型错误或值超出允许范围。
+- `permission-denied`: 用户未授予健康权限，可在“设置”›“App”›“Cove”中更改。
+- `needs-foreground`: Cove 未在前台，例如通过小组件按钮或在后台运行的快捷指令调用时。
+
+任何调用也可能报 `capability-unavailable`、`busy`、`timeout`、`cancelled` 或 `native-error`。[错误](../concepts.md#errors)
+
+**可用场景**
+
+任何位置：Python、Cove Node、终端、“快捷指令”、小组件按钮与刷新脚本、链接。 首次调用会请求健康权限，请先在 Cove 打开时调用一次。 终端中的程序（`cove call`、Python 及其他 Linux 程序）需要在 Cove 中进行一次“允许”授权；Cove Node 则不需要。 超过 120 秒会报 `timeout`。
+
+**引入版本**: Cove 2.60
+
+**示例**
+
+```python
+print(cove.pim.health.query_heart_rate_variability())
+```
+
+```js
+console.log(await pim.health.queryHeartRateVariability());
+```
+
+```sh
+cove call pim.health.queryHeartRateVariability
+```
+
+<a id="pim.health.queryRespiratoryRate"></a>
+
+### pim.health.queryRespiratoryRate
+
+查询指定时间范围内最新的呼吸频率读数（默认为任意时间）。
+
+**用法**
+
+```python
+cove.pim.health.query_respiratory_rate(start_date=None, end_date=None)
+```
+
+```js
+await pim.health.queryRespiratoryRate({ startDate?, endDate? })
+```
+
+```sh
+cove call pim.health.queryRespiratoryRate ['{…}']
+```
+
+**参数**
+
+| 参数 | 类型 | 必填 | 默认值 | 说明 |
+| --- | --- | --- | --- | --- |
+| `startDate` (Python `start_date`) | string | 否 |  | ISO 8601。默认：endDate 之前的任意时间。 |
+| `endDate` (Python `end_date`) | string | 否 |  | ISO 8601 日期或日期时间。默认：现在。 |
+
+**返回值**
+
+`object 或 null`: { breathsPerMinute, date }；无可读样本时返回 null。
+
+**错误**
+
+- `invalid-input`: 参数缺失、类型错误或值超出允许范围。
+- `permission-denied`: 用户未授予健康权限，可在“设置”›“App”›“Cove”中更改。
+- `needs-foreground`: Cove 未在前台，例如通过小组件按钮或在后台运行的快捷指令调用时。
+
+任何调用也可能报 `capability-unavailable`、`busy`、`timeout`、`cancelled` 或 `native-error`。[错误](../concepts.md#errors)
+
+**可用场景**
+
+任何位置：Python、Cove Node、终端、“快捷指令”、小组件按钮与刷新脚本、链接。 首次调用会请求健康权限，请先在 Cove 打开时调用一次。 终端中的程序（`cove call`、Python 及其他 Linux 程序）需要在 Cove 中进行一次“允许”授权；Cove Node 则不需要。 超过 120 秒会报 `timeout`。
+
+**引入版本**: Cove 2.60
+
+**示例**
+
+```python
+print(cove.pim.health.query_respiratory_rate())
+```
+
+```js
+console.log(await pim.health.queryRespiratoryRate());
+```
+
+```sh
+cove call pim.health.queryRespiratoryRate
 ```
 
 <a id="pim.health.queryWeight"></a>

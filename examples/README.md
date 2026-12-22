@@ -33,6 +33,10 @@ Bluetooth on some iPads) is skipped with a short message.
 | `apple_foundation_models.py` | Apple's own `apple_fm_sdk`, as on a Mac: streaming, a typed answer, a tool, a saved conversation | Nothing |
 | `widget_counter.py` | A home screen widget with a +1 button | Nothing |
 | `water_widget.tsx` | A water widget whose layout is written in JSX (TypeScript) | Nothing |
+| `dashboard.widget.tsx` | A multi-size Home Screen widget with gradients, a gauge and a bar chart (`@mana-sdk/widget`) | Nothing |
+| `webapp_counter.tsx` | An interactive React 19 Web App using `cove` and offline `@mana-sdk/device` (tap ▶ to run) | Nothing |
+| `camera_ar_studio.tsx` | Live 60fps camera and Vision effects underneath a transparent React Web App HUD | Camera |
+| `video_player.mjs` | Native full-screen video playback (`media.video.play`) with custom HTTP headers and Picture-in-Picture | Nothing |
 | `countdown.mjs` | A Live Activity countdown, and a timer that rings at the end | Alarms & Timers |
 | `run_from_link.py` | Run a script from a `cove://` link or from Spotlight; what `cove.context` says | Nothing |
 | `device_status.sh` | The same device information from bash with `cove call` and `jq` | Notifications |

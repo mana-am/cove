@@ -7,15 +7,16 @@ crumb: web
 
 # web: Web pages loaded out of sight
 
-Open a web page out of sight to read its text, run code in it or take a picture of it.
+Open a web page out of sight to read its text, run code in it, take a picture or download files.
 
-3 methods. Python: `import cove`, then `cove.web.…`. Node: `const { web } = require('cove')`. Terminal: `cove call web.… '<json>'`.
+4 methods. Python: `import cove`, then `cove.web.…`. Node: `const { web } = require('cove')`. Terminal: `cove call web.… '<json>'`.
 
 ## Methods
 
 - [`web.evaluate`](#web.evaluate): Loads a web page out of sight, runs your JavaScript in it and returns the result. The script is the body of an async function: use await, and return a value. Each call starts with no cookies or saved data.
 - [`web.getHTML`](#web.getHTML): Loads a web page out of sight and returns its HTML after the page's own JavaScript ran.
 - [`web.screenshot`](#web.screenshot): Takes a picture of a web page and saves it as a PNG in Cove's folder in the Files app (Cove SDK/Web).
+- [`web.download`](#web.download): Downloads a file from an http or https URL directly to disk.
 
 ## web
 
@@ -176,4 +177,59 @@ const path = await web.screenshot({ url: 'https://example.com', width: 1024, hei
 
 ```sh
 cove call web.screenshot '{"url":"https://example.com"}'
+```
+
+<a id="web.download"></a>
+
+### web.download
+
+Downloads a file from an http or https URL directly to disk.
+
+**Usage**
+
+- Python: `cove.web.download(url=…, path=None, headers=None, timeout=60)`
+- Node: `await web.download({ url, path?, headers?, timeout? })`
+- Terminal: `cove call web.download '{"url": …}'`
+
+**Parameters**
+
+| Parameter | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `url` | string | yes |  | The http or https URL to download. |
+| `path` | path | no |  | Where to save the file (replaced if it exists). Default: a new file in ~/Cove SDK/Downloads. |
+| `headers` | object | no |  | Extra HTTP request headers as { name: value } strings. |
+| `timeout` | number | no | `60` | Seconds to wait for the download (up to 600). |
+
+File paths may be absolute or relative to the program's folder.
+
+**Returns**
+
+`object`: { path, size, statusCode, mimeType }: path is the saved file path, size is bytes written, statusCode is the HTTP status code, mimeType is the server's MIME type (or null).
+
+**Errors**
+
+- `invalid-input`: a parameter is missing, has the wrong type or a value it cannot take.
+
+Any call can also end with `capability-unavailable`, `busy`, `timeout`, `cancelled` or `native-error`: see [Errors](https://coveide.app/docs/concepts/#errors).
+
+**Where it works**
+
+Anywhere: Python, Cove Node, the terminal, Shortcuts, widget buttons and refresh scripts, links. It gives up after 600 seconds (`timeout`).
+
+**Since**: Cove 2.60
+
+**Example**
+
+```python
+info = cove.web.download(url="https://example.com/data.json")
+print(info["path"], info["size"])
+```
+
+```js
+const info = await web.download({ url: 'https://example.com/data.json' });
+console.log(info.path, info.size);
+```
+
+```sh
+cove call web.download '{"url":"https://example.com/data.json"}'
 ```

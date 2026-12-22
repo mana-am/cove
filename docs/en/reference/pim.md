@@ -4,7 +4,7 @@
 
 Your calendars, reminders and contacts, where you are, maps, alarms and timers, the weather and Health.
 
-48 methods. Python: `import cove`, then `cove.pim.…`. Node: `const { pim } = require('cove')`. Terminal: `cove call pim.… '<json>'`.
+61 methods. Python: `import cove`, then `cove.pim.…`. Node: `const { pim } = require('cove')`. Terminal: `cove call pim.… '<json>'`.
 
 ## Most used
 
@@ -40,16 +40,21 @@ Your calendars, reminders and contacts, where you are, maps, alarms and timers, 
 - [`pim.location.geocode`](#pim.location.geocode): Places matching an address (needs the network).
 - [`pim.map.search`](#pim.map.search): Finds places with Apple Maps, such as coffee shops near a point (needs the network).
 - [`pim.map.getDirections`](#pim.map.getDirections): A route between two places with Apple Maps: distance, travel time and turn-by-turn steps (needs the network). Without origin it starts at the current location (Cove must be open).
+- [`pim.map.getETA`](#pim.map.getETA): Fast estimated travel time and distance between two places with Apple Maps (needs the network). Without origin it starts at the current location (Cove must be open).
+- [`pim.map.showMap`](#pim.map.showMap): Shows an interactive Apple Maps sheet inside Cove with optional pins, and waits until the user taps a pin or closes the map.
 - [`pim.map.open`](#pim.map.open): Opens Apple Maps at a place, or with a search, or with directions to it. Cove goes to the background.
 - [`pim.alarm.isAvailable`](#pim.alarm.isAvailable): Whether alarms and timers can be set here (iOS 26 or later, in a build of Cove that has them).
 - [`pim.alarm.getAuthState`](#pim.alarm.getAuthState): Whether Cove may set alarms.
 - [`pim.alarm.requestAuth`](#pim.alarm.requestAuth): Asks the user to let Cove set alarms and timers (only the first time; later it answers at once).
 - [`pim.alarm.create`](#pim.alarm.create): Sets an alarm or a timer that rings like the Clock app's, even with the Ring/Silent switch off. Give exactly one of: duration (a timer), date (once at that moment), or hour and minute (the next time it is that time, or every week on weekdays).
-- [`pim.alarm.list`](#pim.alarm.list): The alarms and timers Cove has set that have not finished.
+- [`pim.alarm.update`](#pim.alarm.update): Updates an existing alarm or timer in place by id and reschedules it if enabled.
+- [`pim.alarm.setEnabled`](#pim.alarm.setEnabled): Turns an alarm off while keeping its saved configuration, or re-enables and reschedules it under the same id.
+- [`pim.alarm.list`](#pim.alarm.list): The alarms and timers Cove has set that have not finished, including disabled alarms kept on file.
 - [`pim.alarm.delete`](#pim.alarm.delete): Cancels an alarm or timer.
 - [`pim.alarm.pause`](#pim.alarm.pause): Pauses a running timer.
 - [`pim.alarm.resume`](#pim.alarm.resume): Resumes a paused timer.
 - [`pim.alarm.stop`](#pim.alarm.stop): Stops an alarm or timer that is ringing now.
+- [`pim.alarm.snooze`](#pim.alarm.snooze): Snoozes a ringing alarm using its configured postAlert duration while preserving its repeat schedule.
 - [`pim.weather.getCurrent`](#pim.weather.getCurrent): The weather now from Apple Weather (needs the network). Without latitude and longitude it uses the current location (Cove must be open). Show the attribution wherever you show the data.
 - [`pim.weather.getDaily`](#pim.weather.getDaily): The forecast for the next days from Apple Weather (needs the network). Without latitude and longitude it uses the current location (Cove must be open).
 - [`pim.health.requestAccess`](#pim.health.requestAccess): Asks the user which Health data Cove may read and save (the system sheet shows only once per kind). Health never says whether reading was refused: refused data just looks empty.
@@ -59,7 +64,15 @@ Your calendars, reminders and contacts, where you are, maps, alarms and timers, 
 - [`pim.health.querySleep`](#pim.health.querySleep): Sleep in a time range (the last 24 hours by default), in minutes.
 - [`pim.health.queryWorkouts`](#pim.health.queryWorkouts): Workouts in a time range (the last 30 days by default), newest first.
 - [`pim.health.queryActiveEnergy`](#pim.health.queryActiveEnergy): Active energy burned between two moments (today so far by default).
+- [`pim.health.queryBasalEnergy`](#pim.health.queryBasalEnergy): Basal (resting) energy burned between two moments (today so far by default).
 - [`pim.health.queryDistance`](#pim.health.queryDistance): Walking and running distance between two moments (today so far by default).
+- [`pim.health.queryFlightsClimbed`](#pim.health.queryFlightsClimbed): Flights of stairs climbed between two moments (today so far by default).
+- [`pim.health.queryMindfulMinutes`](#pim.health.queryMindfulMinutes): Mindful session minutes recorded between two moments (today so far by default).
+- [`pim.health.queryRestingHeartRate`](#pim.health.queryRestingHeartRate): The latest resting heart rate sample in a time range (any time by default).
+- [`pim.health.queryBloodOxygen`](#pim.health.queryBloodOxygen): The latest blood oxygen saturation (SpO2) reading in a time range (any time by default).
+- [`pim.health.queryBodyTemperature`](#pim.health.queryBodyTemperature): The latest body or sleeping wrist temperature reading in a time range (any time by default).
+- [`pim.health.queryHeartRateVariability`](#pim.health.queryHeartRateVariability): The latest heart rate variability (SDNN) reading in a time range (any time by default).
+- [`pim.health.queryRespiratoryRate`](#pim.health.queryRespiratoryRate): The latest respiratory rate reading in a time range (any time by default).
 - [`pim.health.queryWeight`](#pim.health.queryWeight): The latest body weight in a time range (any time by default).
 - [`pim.health.saveWeight`](#pim.health.saveWeight): Saves a body weight to Health.
 - [`pim.health.saveWorkout`](#pim.health.saveWorkout): Saves a finished workout to Health, with its energy and distance if given.
@@ -1533,11 +1546,11 @@ A route between two places with Apple Maps: distance, travel time and turn-by-tu
 **Usage**
 
 ```python
-cove.pim.map.get_directions(destination=…, origin=None, transport="automobile", departure_date=None, steps=True)
+cove.pim.map.get_directions(destination=…, origin=None, transport="automobile", departure_date=None, steps=True, alternates=False)
 ```
 
 ```js
-await pim.map.getDirections({ destination, origin?, transport?, departureDate?, steps? })
+await pim.map.getDirections({ destination, origin?, transport?, departureDate?, steps?, alternates? })
 ```
 
 ```sh
@@ -1553,10 +1566,11 @@ cove call pim.map.getDirections '{"destination": …}'
 | `transport` | string | no | `"automobile"` | automobile, walking or transit. One of: `automobile`, `walking`, `transit`. |
 | `departureDate` (Python `departure_date`) | string | no |  | When you leave (ISO 8601). Default: now. |
 | `steps` | boolean | no | `true` | Whether to include the steps. |
+| `alternates` | boolean | no | `false` | When true, also requests alternate routes and includes a routes array with all returned routes. |
 
 **Returns**
 
-`object`: { distance (meters), expectedTravelTime (seconds), expectedDepartureDate, expectedArrivalDate, name, advisoryNotices, steps: [{ instructions, distance, notice }] }. Transit often has times but no steps.
+`object`: { distance (meters), expectedTravelTime (seconds), expectedDepartureDate, expectedArrivalDate, name, advisoryNotices, steps: [{ instructions, distance, notice }], routes? (when alternates is true) }. Transit often has times but no steps.
 
 **Errors**
 
@@ -1585,6 +1599,131 @@ const route = await pim.map.getDirections({ origin: { latitude: 48.8584, longitu
 
 ```sh
 cove call pim.map.getDirections '{"destination":"Louvre, Paris","transport":"walking"}'
+```
+
+<a id="pim.map.getETA"></a>
+
+### pim.map.getETA
+
+Fast estimated travel time and distance between two places with Apple Maps (needs the network). Without origin it starts at the current location (Cove must be open).
+
+**Usage**
+
+```python
+cove.pim.map.get_eta(destination=…, origin=None, transport="automobile", departure_date=None)
+```
+
+```js
+await pim.map.getETA({ destination, origin?, transport?, departureDate? })
+```
+
+```sh
+cove call pim.map.getETA '{"destination": …}'
+```
+
+**Parameters**
+
+| Parameter | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `destination` | any | yes |  | Where to go: an address or place name, or { latitude, longitude, name? }. |
+| `origin` | any | no |  | Where to start: an address or place name, or { latitude, longitude }. Default: the current location. |
+| `transport` | string | no | `"automobile"` | automobile, walking or transit. One of: `automobile`, `walking`, `transit`. |
+| `departureDate` (Python `departure_date`) | string | no |  | When you leave (ISO 8601). Default: now. |
+
+**Returns**
+
+`object`: { distance (meters), expectedTravelTime (seconds), expectedDepartureDate (ISO 8601), expectedArrivalDate (ISO 8601) }.
+
+**Errors**
+
+- `invalid-input`: a parameter is missing, has the wrong type or a value it cannot take.
+- `permission-denied`: the user did not allow Location. They can change it in Settings › Apps › Cove.
+- `needs-foreground`: Cove is not open on screen (for example in a widget button or a Shortcuts run in the background).
+
+Any call can also end with `capability-unavailable`, `busy`, `timeout`, `cancelled` or `native-error`: see [Errors](../concepts.md#errors).
+
+**Where it works**
+
+Anywhere: Python, Cove Node, the terminal, Shortcuts, widget buttons and refresh scripts, links. The first call asks for Location access, so make it once with Cove open. Programs in the terminal (`cove call`, Python and other Linux programs) need a one-time Allow in Cove; Cove Node does not. It gives up after 120 seconds (`timeout`).
+
+**Since**: Cove 2.60
+
+**Example**
+
+```python
+eta = cove.pim.map.get_eta(origin={"latitude": 48.8584, "longitude": 2.2945}, destination="Louvre, Paris", transport="walking")
+print(eta["expectedTravelTime"] / 60)
+```
+
+```js
+const eta = await pim.map.getETA({ origin: { latitude: 48.8584, longitude: 2.2945 }, destination: 'Louvre, Paris', transport: 'walking' });
+```
+
+```sh
+cove call pim.map.getETA '{"destination":"Louvre, Paris","transport":"walking"}'
+```
+
+<a id="pim.map.showMap"></a>
+
+### pim.map.showMap
+
+Shows an interactive Apple Maps sheet inside Cove with optional pins, and waits until the user taps a pin or closes the map.
+
+**Usage**
+
+```python
+cove.pim.map.show_map(latitude=None, longitude=None, latitude_delta=0.05, longitude_delta=0.05, annotations=None, shows_user_location=False, title=None)
+```
+
+```js
+await pim.map.showMap({ latitude?, longitude?, latitudeDelta?, longitudeDelta?, annotations?, showsUserLocation?, title? })
+```
+
+```sh
+cove call pim.map.showMap ['{…}']
+```
+
+**Parameters**
+
+| Parameter | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `latitude` | number | no |  | Center latitude (with longitude). |
+| `longitude` | number | no |  | Center longitude (with latitude). |
+| `latitudeDelta` (Python `latitude_delta`) | number | no | `0.05` | North-to-south span in degrees. |
+| `longitudeDelta` (Python `longitude_delta`) | number | no | `0.05` | East-to-west span in degrees. |
+| `annotations` | array | no |  | Pins to display: [{ id?, latitude, longitude, title?, subtitle? }]. |
+| `showsUserLocation` (Python `shows_user_location`) | boolean | no | `false` | Whether to show the user's current location dot on the map. |
+| `title` | string | no |  | Navigation bar title for the map sheet. |
+
+**Returns**
+
+`object`: The tapped annotation { id, latitude, longitude, title, subtitle }, or { closed: true } when dismissed.
+
+**Errors**
+
+- `invalid-input`: a parameter is missing, has the wrong type or a value it cannot take.
+- `needs-foreground`: Cove is not open on screen (for example in a widget button or a Shortcuts run in the background).
+
+Any call can also end with `capability-unavailable`, `busy`, `timeout`, `cancelled` or `native-error`: see [Errors](../concepts.md#errors).
+
+**Where it works**
+
+It shows something on screen, so Cove must be open: Cove Node, Python and the terminal while you use Cove. Not from a widget button, a widget refresh script or a Shortcuts run in the background. It gives up after 3600 seconds (`timeout`).
+
+**Since**: Cove 2.60
+
+**Example**
+
+```python
+picked = cove.pim.map.show_map(latitude=37.7749, longitude=-122.4194, annotations=[{"id": "sf", "latitude": 37.7749, "longitude": -122.4194, "title": "San Francisco"}])
+```
+
+```js
+const picked = await pim.map.showMap({ latitude: 37.7749, longitude: -122.4194, annotations: [{ id: 'sf', latitude: 37.7749, longitude: -122.4194, title: 'San Francisco' }] });
+```
+
+```sh
+cove call pim.map.showMap '{"latitude":37.7749,"longitude":-122.4194}'
 ```
 
 <a id="pim.map.open"></a>
@@ -1818,11 +1957,11 @@ Sets an alarm or a timer that rings like the Clock app's, even with the Ring/Sil
 **Usage**
 
 ```python
-cove.pim.alarm.create(duration=None, date=None, hour=None, minute=None, weekdays=None, title="Cove", snooze_duration=540)
+cove.pim.alarm.create(duration=None, date=None, hour=None, minute=None, weekdays=None, title="Cove", snooze_duration=540, countdown_title=None, snooze=None, snooze_text=None, secondary_action=None, secondary_text=None, secondary_icon=None, tint_color=None, sound=None, pre_alert=None, post_alert=None)
 ```
 
 ```js
-await pim.alarm.create({ duration?, date?, hour?, minute?, weekdays?, title?, snoozeDuration? })
+await pim.alarm.create({ duration?, date?, hour?, minute?, weekdays?, title?, snoozeDuration?, countdownTitle?, snooze?, snoozeText?, secondaryAction?, secondaryText?, secondaryIcon?, tintColor?, sound?, preAlert?, postAlert? })
 ```
 
 ```sh
@@ -1839,11 +1978,21 @@ cove call pim.alarm.create ['{…}']
 | `minute` | number | no |  | At this minute (0-59), with hour. |
 | `weekdays` | array | no |  | With hour and minute: repeat on these days, 1 = Sunday ... 7 = Saturday. Default: once. |
 | `title` | string | no | `"Cove"` | What the alarm says when it rings. |
-| `snoozeDuration` (Python `snooze_duration`) | number | no | `540` | Seconds the Snooze button waits, 60 to 3600; 0 for no Snooze button. Not for timers. |
+| `snoozeDuration` (Python `snooze_duration`) | number | no | `540` | Seconds the Snooze button waits, 60 to 3600; 0 for no Snooze button. Alias for postAlert. Not for timers. |
+| `countdownTitle` (Python `countdown_title`) | string | no |  | Title shown while counting down or paused (defaults to title). |
+| `snooze` | boolean | no |  | Whether to include a Snooze button on a scheduled alarm (false disables snooze). |
+| `snoozeText` (Python `snooze_text`) | string | no |  | Custom label for the Snooze button. |
+| `secondaryAction` (Python `secondary_action`) | string | no |  | Secondary button on the ringing alert: snooze, openApp or none. One of: `snooze`, `openApp`, `none`. |
+| `secondaryText` (Python `secondary_text`) | string | no |  | Custom label for the secondary button. |
+| `secondaryIcon` (Python `secondary_icon`) | string | no |  | SF Symbol name for the secondary button. |
+| `tintColor` (Python `tint_color`) | string | no |  | Hex color (such as #FF6600) or color name for the alarm tint. |
+| `sound` | string | no |  | Custom alert sound file name, or omit for the default alarm sound. |
+| `preAlert` (Python `pre_alert`) | number | no |  | Pre-alert countdown seconds before a scheduled alarm fires (1 second to 7 days). |
+| `postAlert` (Python `post_alert`) | number | no |  | Snooze countdown duration in seconds (60 to 3600, or 0 for none). Overrides snoozeDuration. |
 
 **Returns**
 
-`object`: The alarm: { id, title, state, kind (timer, once or time), duration, date, hour, minute, weekdays }.
+`object`: The alarm: { id, title, state, enabled, nextFireDate, kind (timer, once or time), duration, date, hour, minute, weekdays, preAlert, postAlert }.
 
 **Errors**
 
@@ -1874,11 +2023,145 @@ const timer = await pim.alarm.create({ duration: 600, title: 'Tea' });
 cove call pim.alarm.create '{"duration":600,"title":"Tea"}'
 ```
 
+<a id="pim.alarm.update"></a>
+
+### pim.alarm.update
+
+Updates an existing alarm or timer in place by id and reschedules it if enabled.
+
+**Usage**
+
+```python
+cove.pim.alarm.update(id=…, duration=None, date=None, hour=None, minute=None, weekdays=None, title=None, countdown_title=None, snooze=None, snooze_text=None, secondary_action=None, secondary_text=None, secondary_icon=None, tint_color=None, sound=None, pre_alert=None, post_alert=None, snooze_duration=None)
+```
+
+```js
+await pim.alarm.update({ id, duration?, date?, hour?, minute?, weekdays?, title?, countdownTitle?, snooze?, snoozeText?, secondaryAction?, secondaryText?, secondaryIcon?, tintColor?, sound?, preAlert?, postAlert?, snoozeDuration? })
+```
+
+```sh
+cove call pim.alarm.update '{"id": …}'
+```
+
+**Parameters**
+
+| Parameter | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `id` | string | yes |  | The alarm's id. |
+| `duration` | number | no |  | New timer duration in seconds (1 second to 7 days). |
+| `date` | string | no |  | New one-shot date (ISO 8601, in the future). |
+| `hour` | number | no |  | New hour (0-23). |
+| `minute` | number | no |  | New minute (0-59). |
+| `weekdays` | array | no |  | New repeat weekdays (1 = Sunday ... 7 = Saturday); [] clears repeats. |
+| `title` | string | no |  | New title. |
+| `countdownTitle` (Python `countdown_title`) | string | no |  | New countdown title. |
+| `snooze` | boolean | no |  | Whether snooze is enabled. |
+| `snoozeText` (Python `snooze_text`) | string | no |  | New Snooze button text. |
+| `secondaryAction` (Python `secondary_action`) | string | no |  | New secondary alert button action. One of: `snooze`, `openApp`, `none`. |
+| `secondaryText` (Python `secondary_text`) | string | no |  | New secondary button label. |
+| `secondaryIcon` (Python `secondary_icon`) | string | no |  | New SF Symbol name for the secondary button. |
+| `tintColor` (Python `tint_color`) | string | no |  | New tint color. |
+| `sound` | string | no |  | New sound name. |
+| `preAlert` (Python `pre_alert`) | number | no |  | New pre-alert countdown in seconds. |
+| `postAlert` (Python `post_alert`) | number | no |  | New snooze duration in seconds (60 to 3600, or 0 for none). |
+| `snoozeDuration` (Python `snooze_duration`) | number | no |  | Alias for postAlert. |
+
+**Returns**
+
+`object`: The updated alarm: { id, title, state, enabled, nextFireDate, kind, duration, date, hour, minute, weekdays, preAlert, postAlert }.
+
+**Errors**
+
+- `invalid-input`: a parameter is missing, has the wrong type or a value it cannot take.
+- `permission-denied`: the user did not allow Alarms. They can change it in Settings › Apps › Cove.
+- `needs-foreground`: Cove is not open on screen (for example in a widget button or a Shortcuts run in the background).
+
+Any call can also end with `capability-unavailable`, `busy`, `timeout`, `cancelled` or `native-error`: see [Errors](../concepts.md#errors).
+
+**Where it works**
+
+Anywhere: Python, Cove Node, the terminal, Shortcuts, widget buttons and refresh scripts, links. The first call asks for Alarms access, so make it once with Cove open. It gives up after 120 seconds (`timeout`).
+
+**Since**: Cove 2.60
+
+**Example**
+
+```python
+cove.pim.alarm.update(id=alarm["id"], hour=8, minute=0, title="Later wake up")
+```
+
+```js
+await pim.alarm.update({ id: alarm.id, hour: 8, minute: 0, title: 'Later wake up' });
+```
+
+```sh
+cove call pim.alarm.update '{"id":"...","hour":8,"minute":0}'
+```
+
+<a id="pim.alarm.setEnabled"></a>
+
+### pim.alarm.setEnabled
+
+Turns an alarm off while keeping its saved configuration, or re-enables and reschedules it under the same id.
+
+**Usage**
+
+```python
+cove.pim.alarm.set_enabled(id=…, enabled=…)
+```
+
+```js
+await pim.alarm.setEnabled({ id, enabled })
+```
+
+```sh
+cove call pim.alarm.setEnabled '{"id": …, "enabled": …}'
+```
+
+**Parameters**
+
+| Parameter | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `id` | string | yes |  | The alarm's id. |
+| `enabled` | boolean | yes |  | true to schedule the alarm, false to disable it while keeping its record. |
+
+**Returns**
+
+`object`: The updated alarm with enabled and state (scheduled or disabled).
+
+**Errors**
+
+- `invalid-input`: a parameter is missing, has the wrong type or a value it cannot take.
+- `permission-denied`: the user did not allow Alarms. They can change it in Settings › Apps › Cove.
+- `needs-foreground`: Cove is not open on screen (for example in a widget button or a Shortcuts run in the background).
+
+Any call can also end with `capability-unavailable`, `busy`, `timeout`, `cancelled` or `native-error`: see [Errors](../concepts.md#errors).
+
+**Where it works**
+
+Anywhere: Python, Cove Node, the terminal, Shortcuts, widget buttons and refresh scripts, links. The first call asks for Alarms access, so make it once with Cove open. It gives up after 120 seconds (`timeout`).
+
+**Since**: Cove 2.60
+
+**Example**
+
+```python
+cove.pim.alarm.set_enabled(id=alarm["id"], enabled=False)
+```
+
+```js
+await pim.alarm.setEnabled({ id: alarm.id, enabled: false });
+```
+
+```sh
+cove call pim.alarm.setEnabled '{"id":"...","enabled":false}'
+```
+
 <a id="pim.alarm.list"></a>
 
 ### pim.alarm.list
 
-The alarms and timers Cove has set that have not finished.
+The alarms and timers Cove has set that have not finished, including disabled alarms kept on file.
 
 **Usage**
 
@@ -1900,7 +2183,7 @@ No parameters.
 
 **Returns**
 
-`array`: [{ id, title, state (scheduled, countdown, paused or alerting), kind, duration, date, hour, minute, weekdays }]
+`array`: [{ id, title, state (scheduled, countdown, paused, alerting or disabled), enabled, nextFireDate, kind, duration, date, hour, minute, weekdays, preAlert, postAlert }]
 
 **Errors**
 
@@ -1916,7 +2199,7 @@ Anywhere: Python, Cove Node, the terminal, Shortcuts, widget buttons and refresh
 
 ```python
 for a in cove.pim.alarm.list():
-    print(a["id"], a["title"], a["state"])
+    print(a["id"], a["title"], a["state"], a["enabled"])
 ```
 
 ```js
@@ -2151,6 +2434,62 @@ await pim.alarm.stop({ id: alarmId });
 cove call pim.alarm.stop '{"id":"..."}'
 ```
 
+<a id="pim.alarm.snooze"></a>
+
+### pim.alarm.snooze
+
+Snoozes a ringing alarm using its configured postAlert duration while preserving its repeat schedule.
+
+**Usage**
+
+```python
+cove.pim.alarm.snooze(id=…)
+```
+
+```js
+await pim.alarm.snooze({ id })
+```
+
+```sh
+cove call pim.alarm.snooze '{"id": …}'
+```
+
+**Parameters**
+
+| Parameter | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `id` | string | yes |  | The ringing alarm's id. |
+
+**Returns**
+
+Nothing (null).
+
+**Errors**
+
+- `invalid-input`: a parameter is missing, has the wrong type or a value it cannot take.
+
+Any call can also end with `capability-unavailable`, `busy`, `timeout`, `cancelled` or `native-error`: see [Errors](../concepts.md#errors).
+
+**Where it works**
+
+Anywhere: Python, Cove Node, the terminal, Shortcuts, widget buttons and refresh scripts, links. It gives up after 30 seconds (`timeout`).
+
+**Since**: Cove 2.60
+
+**Example**
+
+```python
+cove.pim.alarm.snooze(id=alarm_id)
+```
+
+```js
+await pim.alarm.snooze({ id: alarmId });
+```
+
+```sh
+cove call pim.alarm.snooze '{"id":"..."}'
+```
+
 ## pim.weather
 
 <a id="pim.weather.getCurrent"></a>
@@ -2300,7 +2639,7 @@ cove call pim.health.requestAccess ['{…}']
 
 | Parameter | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
-| `read` | array | no |  | Kinds to read: steps, heartRate, sleep, workouts, activeEnergy, distance, weight. Default: all. |
+| `read` | array | no |  | Kinds to read: steps, heartRate, restingHeartRate, bloodOxygen, oxygenSaturation, bodyTemperature, heartRateVariability, heartRateVariabilitySDNN, respiratoryRate, sleep, mindfulMinutes, mindfulSession, workouts, activeEnergy, basalEnergy, basalEnergyBurned, distance, flightsClimbed, weight. Default: all. |
 | `write` | array | no |  | Kinds to save: weight, workouts, activeEnergy, distance. Default: none. |
 
 **Returns**
@@ -2403,11 +2742,11 @@ Steps taken between two moments (today so far by default).
 **Usage**
 
 ```python
-cove.pim.health.query_steps(start_date=None, end_date=None)
+cove.pim.health.query_steps(start_date=None, end_date=None, days=None)
 ```
 
 ```js
-await pim.health.querySteps({ startDate?, endDate? })
+await pim.health.querySteps({ startDate?, endDate?, days? })
 ```
 
 ```sh
@@ -2418,8 +2757,9 @@ cove call pim.health.querySteps ['{…}']
 
 | Parameter | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
-| `startDate` (Python `start_date`) | string | no |  | ISO 8601. Default: the start of endDate's day. |
+| `startDate` (Python `start_date`) | string | no |  | ISO 8601. Default: the start of endDate's day (or endDate minus days). |
 | `endDate` (Python `end_date`) | string | no |  | ISO 8601 date or date-time. Default: now. |
+| `days` | number | no |  | Look back this many days before endDate when startDate is not given. |
 
 **Returns**
 
@@ -2641,11 +2981,11 @@ Active energy burned between two moments (today so far by default).
 **Usage**
 
 ```python
-cove.pim.health.query_active_energy(start_date=None, end_date=None)
+cove.pim.health.query_active_energy(start_date=None, end_date=None, days=None)
 ```
 
 ```js
-await pim.health.queryActiveEnergy({ startDate?, endDate? })
+await pim.health.queryActiveEnergy({ startDate?, endDate?, days? })
 ```
 
 ```sh
@@ -2656,8 +2996,9 @@ cove call pim.health.queryActiveEnergy ['{…}']
 
 | Parameter | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
-| `startDate` (Python `start_date`) | string | no |  | ISO 8601. Default: the start of endDate's day. |
+| `startDate` (Python `start_date`) | string | no |  | ISO 8601. Default: the start of endDate's day (or endDate minus days). |
 | `endDate` (Python `end_date`) | string | no |  | ISO 8601 date or date-time. Default: now. |
+| `days` | number | no |  | Look back this many days before endDate when startDate is not given. |
 
 **Returns**
 
@@ -2691,6 +3032,66 @@ console.log((await pim.health.queryActiveEnergy()).kcal);
 cove call pim.health.queryActiveEnergy | jq .kcal
 ```
 
+<a id="pim.health.queryBasalEnergy"></a>
+
+### pim.health.queryBasalEnergy
+
+Basal (resting) energy burned between two moments (today so far by default).
+
+**Usage**
+
+```python
+cove.pim.health.query_basal_energy(start_date=None, end_date=None, days=None)
+```
+
+```js
+await pim.health.queryBasalEnergy({ startDate?, endDate?, days? })
+```
+
+```sh
+cove call pim.health.queryBasalEnergy ['{…}']
+```
+
+**Parameters**
+
+| Parameter | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `startDate` (Python `start_date`) | string | no |  | ISO 8601. Default: the start of endDate's day (or endDate minus days). |
+| `endDate` (Python `end_date`) | string | no |  | ISO 8601 date or date-time. Default: now. |
+| `days` | number | no |  | Look back this many days before endDate when startDate is not given. |
+
+**Returns**
+
+`object`: { kcal, hasData, startDate, endDate }
+
+**Errors**
+
+- `invalid-input`: a parameter is missing, has the wrong type or a value it cannot take.
+- `permission-denied`: the user did not allow Health. They can change it in Settings › Apps › Cove.
+- `needs-foreground`: Cove is not open on screen (for example in a widget button or a Shortcuts run in the background).
+
+Any call can also end with `capability-unavailable`, `busy`, `timeout`, `cancelled` or `native-error`: see [Errors](../concepts.md#errors).
+
+**Where it works**
+
+Anywhere: Python, Cove Node, the terminal, Shortcuts, widget buttons and refresh scripts, links. The first call asks for Health access, so make it once with Cove open. Programs in the terminal (`cove call`, Python and other Linux programs) need a one-time Allow in Cove; Cove Node does not. It gives up after 120 seconds (`timeout`).
+
+**Since**: Cove 2.60
+
+**Example**
+
+```python
+print(cove.pim.health.query_basal_energy()["kcal"])
+```
+
+```js
+console.log((await pim.health.queryBasalEnergy()).kcal);
+```
+
+```sh
+cove call pim.health.queryBasalEnergy | jq .kcal
+```
+
 <a id="pim.health.queryDistance"></a>
 
 ### pim.health.queryDistance
@@ -2700,11 +3101,11 @@ Walking and running distance between two moments (today so far by default).
 **Usage**
 
 ```python
-cove.pim.health.query_distance(start_date=None, end_date=None)
+cove.pim.health.query_distance(start_date=None, end_date=None, days=None)
 ```
 
 ```js
-await pim.health.queryDistance({ startDate?, endDate? })
+await pim.health.queryDistance({ startDate?, endDate?, days? })
 ```
 
 ```sh
@@ -2715,8 +3116,9 @@ cove call pim.health.queryDistance ['{…}']
 
 | Parameter | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
-| `startDate` (Python `start_date`) | string | no |  | ISO 8601. Default: the start of endDate's day. |
+| `startDate` (Python `start_date`) | string | no |  | ISO 8601. Default: the start of endDate's day (or endDate minus days). |
 | `endDate` (Python `end_date`) | string | no |  | ISO 8601 date or date-time. Default: now. |
+| `days` | number | no |  | Look back this many days before endDate when startDate is not given. |
 
 **Returns**
 
@@ -2748,6 +3150,421 @@ console.log((await pim.health.queryDistance()).meters);
 
 ```sh
 cove call pim.health.queryDistance | jq .meters
+```
+
+<a id="pim.health.queryFlightsClimbed"></a>
+
+### pim.health.queryFlightsClimbed
+
+Flights of stairs climbed between two moments (today so far by default).
+
+**Usage**
+
+```python
+cove.pim.health.query_flights_climbed(start_date=None, end_date=None, days=None)
+```
+
+```js
+await pim.health.queryFlightsClimbed({ startDate?, endDate?, days? })
+```
+
+```sh
+cove call pim.health.queryFlightsClimbed ['{…}']
+```
+
+**Parameters**
+
+| Parameter | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `startDate` (Python `start_date`) | string | no |  | ISO 8601. Default: the start of endDate's day (or endDate minus days). |
+| `endDate` (Python `end_date`) | string | no |  | ISO 8601 date or date-time. Default: now. |
+| `days` | number | no |  | Look back this many days before endDate when startDate is not given. |
+
+**Returns**
+
+`object`: { flights, hasData, startDate, endDate }
+
+**Errors**
+
+- `invalid-input`: a parameter is missing, has the wrong type or a value it cannot take.
+- `permission-denied`: the user did not allow Health. They can change it in Settings › Apps › Cove.
+- `needs-foreground`: Cove is not open on screen (for example in a widget button or a Shortcuts run in the background).
+
+Any call can also end with `capability-unavailable`, `busy`, `timeout`, `cancelled` or `native-error`: see [Errors](../concepts.md#errors).
+
+**Where it works**
+
+Anywhere: Python, Cove Node, the terminal, Shortcuts, widget buttons and refresh scripts, links. The first call asks for Health access, so make it once with Cove open. Programs in the terminal (`cove call`, Python and other Linux programs) need a one-time Allow in Cove; Cove Node does not. It gives up after 120 seconds (`timeout`).
+
+**Since**: Cove 2.60
+
+**Example**
+
+```python
+print(cove.pim.health.query_flights_climbed()["flights"])
+```
+
+```js
+console.log((await pim.health.queryFlightsClimbed()).flights);
+```
+
+```sh
+cove call pim.health.queryFlightsClimbed | jq .flights
+```
+
+<a id="pim.health.queryMindfulMinutes"></a>
+
+### pim.health.queryMindfulMinutes
+
+Mindful session minutes recorded between two moments (today so far by default).
+
+**Usage**
+
+```python
+cove.pim.health.query_mindful_minutes(start_date=None, end_date=None, days=None)
+```
+
+```js
+await pim.health.queryMindfulMinutes({ startDate?, endDate?, days? })
+```
+
+```sh
+cove call pim.health.queryMindfulMinutes ['{…}']
+```
+
+**Parameters**
+
+| Parameter | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `startDate` (Python `start_date`) | string | no |  | ISO 8601. Default: the start of endDate's day (or endDate minus days). |
+| `endDate` (Python `end_date`) | string | no |  | ISO 8601 date or date-time. Default: now. |
+| `days` | number | no |  | Look back this many days before endDate when startDate is not given. |
+
+**Returns**
+
+`object`: { totalMinutes, sessionCount, startDate, endDate }
+
+**Errors**
+
+- `invalid-input`: a parameter is missing, has the wrong type or a value it cannot take.
+- `permission-denied`: the user did not allow Health. They can change it in Settings › Apps › Cove.
+- `needs-foreground`: Cove is not open on screen (for example in a widget button or a Shortcuts run in the background).
+
+Any call can also end with `capability-unavailable`, `busy`, `timeout`, `cancelled` or `native-error`: see [Errors](../concepts.md#errors).
+
+**Where it works**
+
+Anywhere: Python, Cove Node, the terminal, Shortcuts, widget buttons and refresh scripts, links. The first call asks for Health access, so make it once with Cove open. Programs in the terminal (`cove call`, Python and other Linux programs) need a one-time Allow in Cove; Cove Node does not. It gives up after 120 seconds (`timeout`).
+
+**Since**: Cove 2.60
+
+**Example**
+
+```python
+print(cove.pim.health.query_mindful_minutes(days=7)["totalMinutes"])
+```
+
+```js
+console.log((await pim.health.queryMindfulMinutes({ days: 7 })).totalMinutes);
+```
+
+```sh
+cove call pim.health.queryMindfulMinutes '{"days":7}'
+```
+
+<a id="pim.health.queryRestingHeartRate"></a>
+
+### pim.health.queryRestingHeartRate
+
+The latest resting heart rate sample in a time range (any time by default).
+
+**Usage**
+
+```python
+cove.pim.health.query_resting_heart_rate(start_date=None, end_date=None)
+```
+
+```js
+await pim.health.queryRestingHeartRate({ startDate?, endDate? })
+```
+
+```sh
+cove call pim.health.queryRestingHeartRate ['{…}']
+```
+
+**Parameters**
+
+| Parameter | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `startDate` (Python `start_date`) | string | no |  | ISO 8601. Default: any time before endDate. |
+| `endDate` (Python `end_date`) | string | no |  | ISO 8601 date or date-time. Default: now. |
+
+**Returns**
+
+`object or null`: { bpm, date }, or null when there are no readable samples.
+
+**Errors**
+
+- `invalid-input`: a parameter is missing, has the wrong type or a value it cannot take.
+- `permission-denied`: the user did not allow Health. They can change it in Settings › Apps › Cove.
+- `needs-foreground`: Cove is not open on screen (for example in a widget button or a Shortcuts run in the background).
+
+Any call can also end with `capability-unavailable`, `busy`, `timeout`, `cancelled` or `native-error`: see [Errors](../concepts.md#errors).
+
+**Where it works**
+
+Anywhere: Python, Cove Node, the terminal, Shortcuts, widget buttons and refresh scripts, links. The first call asks for Health access, so make it once with Cove open. Programs in the terminal (`cove call`, Python and other Linux programs) need a one-time Allow in Cove; Cove Node does not. It gives up after 120 seconds (`timeout`).
+
+**Since**: Cove 2.60
+
+**Example**
+
+```python
+print(cove.pim.health.query_resting_heart_rate())
+```
+
+```js
+console.log(await pim.health.queryRestingHeartRate());
+```
+
+```sh
+cove call pim.health.queryRestingHeartRate
+```
+
+<a id="pim.health.queryBloodOxygen"></a>
+
+### pim.health.queryBloodOxygen
+
+The latest blood oxygen saturation (SpO2) reading in a time range (any time by default).
+
+**Usage**
+
+```python
+cove.pim.health.query_blood_oxygen(start_date=None, end_date=None)
+```
+
+```js
+await pim.health.queryBloodOxygen({ startDate?, endDate? })
+```
+
+```sh
+cove call pim.health.queryBloodOxygen ['{…}']
+```
+
+**Parameters**
+
+| Parameter | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `startDate` (Python `start_date`) | string | no |  | ISO 8601. Default: any time before endDate. |
+| `endDate` (Python `end_date`) | string | no |  | ISO 8601 date or date-time. Default: now. |
+
+**Returns**
+
+`object or null`: { percentage (0-100), date }, or null when there are no readable samples.
+
+**Errors**
+
+- `invalid-input`: a parameter is missing, has the wrong type or a value it cannot take.
+- `permission-denied`: the user did not allow Health. They can change it in Settings › Apps › Cove.
+- `needs-foreground`: Cove is not open on screen (for example in a widget button or a Shortcuts run in the background).
+
+Any call can also end with `capability-unavailable`, `busy`, `timeout`, `cancelled` or `native-error`: see [Errors](../concepts.md#errors).
+
+**Where it works**
+
+Anywhere: Python, Cove Node, the terminal, Shortcuts, widget buttons and refresh scripts, links. The first call asks for Health access, so make it once with Cove open. Programs in the terminal (`cove call`, Python and other Linux programs) need a one-time Allow in Cove; Cove Node does not. It gives up after 120 seconds (`timeout`).
+
+**Since**: Cove 2.60
+
+**Example**
+
+```python
+print(cove.pim.health.query_blood_oxygen())
+```
+
+```js
+console.log(await pim.health.queryBloodOxygen());
+```
+
+```sh
+cove call pim.health.queryBloodOxygen
+```
+
+<a id="pim.health.queryBodyTemperature"></a>
+
+### pim.health.queryBodyTemperature
+
+The latest body or sleeping wrist temperature reading in a time range (any time by default).
+
+**Usage**
+
+```python
+cove.pim.health.query_body_temperature(start_date=None, end_date=None)
+```
+
+```js
+await pim.health.queryBodyTemperature({ startDate?, endDate? })
+```
+
+```sh
+cove call pim.health.queryBodyTemperature ['{…}']
+```
+
+**Parameters**
+
+| Parameter | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `startDate` (Python `start_date`) | string | no |  | ISO 8601. Default: any time before endDate. |
+| `endDate` (Python `end_date`) | string | no |  | ISO 8601 date or date-time. Default: now. |
+
+**Returns**
+
+`object or null`: { celsius, date }, or null when there are no readable samples.
+
+**Errors**
+
+- `invalid-input`: a parameter is missing, has the wrong type or a value it cannot take.
+- `permission-denied`: the user did not allow Health. They can change it in Settings › Apps › Cove.
+- `needs-foreground`: Cove is not open on screen (for example in a widget button or a Shortcuts run in the background).
+
+Any call can also end with `capability-unavailable`, `busy`, `timeout`, `cancelled` or `native-error`: see [Errors](../concepts.md#errors).
+
+**Where it works**
+
+Anywhere: Python, Cove Node, the terminal, Shortcuts, widget buttons and refresh scripts, links. The first call asks for Health access, so make it once with Cove open. Programs in the terminal (`cove call`, Python and other Linux programs) need a one-time Allow in Cove; Cove Node does not. It gives up after 120 seconds (`timeout`).
+
+**Since**: Cove 2.60
+
+**Example**
+
+```python
+print(cove.pim.health.query_body_temperature())
+```
+
+```js
+console.log(await pim.health.queryBodyTemperature());
+```
+
+```sh
+cove call pim.health.queryBodyTemperature
+```
+
+<a id="pim.health.queryHeartRateVariability"></a>
+
+### pim.health.queryHeartRateVariability
+
+The latest heart rate variability (SDNN) reading in a time range (any time by default).
+
+**Usage**
+
+```python
+cove.pim.health.query_heart_rate_variability(start_date=None, end_date=None)
+```
+
+```js
+await pim.health.queryHeartRateVariability({ startDate?, endDate? })
+```
+
+```sh
+cove call pim.health.queryHeartRateVariability ['{…}']
+```
+
+**Parameters**
+
+| Parameter | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `startDate` (Python `start_date`) | string | no |  | ISO 8601. Default: any time before endDate. |
+| `endDate` (Python `end_date`) | string | no |  | ISO 8601 date or date-time. Default: now. |
+
+**Returns**
+
+`object or null`: { ms, date }, or null when there are no readable samples.
+
+**Errors**
+
+- `invalid-input`: a parameter is missing, has the wrong type or a value it cannot take.
+- `permission-denied`: the user did not allow Health. They can change it in Settings › Apps › Cove.
+- `needs-foreground`: Cove is not open on screen (for example in a widget button or a Shortcuts run in the background).
+
+Any call can also end with `capability-unavailable`, `busy`, `timeout`, `cancelled` or `native-error`: see [Errors](../concepts.md#errors).
+
+**Where it works**
+
+Anywhere: Python, Cove Node, the terminal, Shortcuts, widget buttons and refresh scripts, links. The first call asks for Health access, so make it once with Cove open. Programs in the terminal (`cove call`, Python and other Linux programs) need a one-time Allow in Cove; Cove Node does not. It gives up after 120 seconds (`timeout`).
+
+**Since**: Cove 2.60
+
+**Example**
+
+```python
+print(cove.pim.health.query_heart_rate_variability())
+```
+
+```js
+console.log(await pim.health.queryHeartRateVariability());
+```
+
+```sh
+cove call pim.health.queryHeartRateVariability
+```
+
+<a id="pim.health.queryRespiratoryRate"></a>
+
+### pim.health.queryRespiratoryRate
+
+The latest respiratory rate reading in a time range (any time by default).
+
+**Usage**
+
+```python
+cove.pim.health.query_respiratory_rate(start_date=None, end_date=None)
+```
+
+```js
+await pim.health.queryRespiratoryRate({ startDate?, endDate? })
+```
+
+```sh
+cove call pim.health.queryRespiratoryRate ['{…}']
+```
+
+**Parameters**
+
+| Parameter | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `startDate` (Python `start_date`) | string | no |  | ISO 8601. Default: any time before endDate. |
+| `endDate` (Python `end_date`) | string | no |  | ISO 8601 date or date-time. Default: now. |
+
+**Returns**
+
+`object or null`: { breathsPerMinute, date }, or null when there are no readable samples.
+
+**Errors**
+
+- `invalid-input`: a parameter is missing, has the wrong type or a value it cannot take.
+- `permission-denied`: the user did not allow Health. They can change it in Settings › Apps › Cove.
+- `needs-foreground`: Cove is not open on screen (for example in a widget button or a Shortcuts run in the background).
+
+Any call can also end with `capability-unavailable`, `busy`, `timeout`, `cancelled` or `native-error`: see [Errors](../concepts.md#errors).
+
+**Where it works**
+
+Anywhere: Python, Cove Node, the terminal, Shortcuts, widget buttons and refresh scripts, links. The first call asks for Health access, so make it once with Cove open. Programs in the terminal (`cove call`, Python and other Linux programs) need a one-time Allow in Cove; Cove Node does not. It gives up after 120 seconds (`timeout`).
+
+**Since**: Cove 2.60
+
+**Example**
+
+```python
+print(cove.pim.health.query_respiratory_rate())
+```
+
+```js
+console.log(await pim.health.queryRespiratoryRate());
+```
+
+```sh
+cove call pim.health.queryRespiratoryRate
 ```
 
 <a id="pim.health.queryWeight"></a>

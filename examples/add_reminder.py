@@ -17,4 +17,5 @@ if not title:
 
 due = (datetime.now() + timedelta(hours=1)).isoformat(timespec="minutes")
 reminder = cove.pim.reminders.create_reminder(title=title, due_date=due, notes="Added by a Cove example")
-print(f"Added \"{reminder['title']}\" to {reminder['list']}, due {reminder['dueDate']}.")
+when = datetime.fromisoformat(reminder["dueDate"]).astimezone()  # Cove answers in UTC; show local time
+print(f"Added \"{reminder['title']}\" to {reminder['list']}, due {when:%H:%M}.")

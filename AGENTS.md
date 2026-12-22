@@ -20,6 +20,10 @@ This project's scripts run in Cove on iPhone or iPad and use the device through 
   Codes: `permission-denied`, `needs-foreground`, `capability-unavailable`, `invalid-input`, `busy`, `timeout`,
   `cancelled`, `unknown-method`, `native-error`, `needs-app`. `busy`, `needs-foreground` and `timeout` are
   retryable. A user who cancels a dialog or picker is not an error: the call returns `None` / `null`.
+  In a script with several steps, catch every `CoveError` around each step, print its code and message and go on;
+  do not re-raise the codes you did not list (`busy` is normal for maps, addresses, Bluetooth and the on-device model).
+- **Nothing to return**: calls that only do something (such as `clipboard.write`, `haptics.impact`, `tts.speak`) return `None` / `null` when they worked. Never use the result as a success flag: no
+  `CoveError` means success. Fields can be null and lists empty, so say "no data" instead of printing nothing.
 - **Permissions**: the first call that needs one (calendar, reminders, contacts, location, photos, camera,
   microphone, notifications, ...) shows the system prompt, so run the script once with Cove open. Refused:
   `permission-denied`; the user changes it in Settings › Apps › Cove. Programs in the terminal (`cove call`) need
@@ -44,11 +48,22 @@ This project's scripts run in Cove on iPhone or iPad and use the device through 
   `pygame`, `cocoa-py` (`scene`, `audio`, `photos`, `coreml`, ...) and `apple_fm_sdk`: do not `pip install` them.
   Use `pip install` for pure-Python packages; use `python3-linux` / `pip-linux` only when a package needs native C/Rust
   compilation or Linux system libraries.
-- Dates are ISO 8601 text (`2026-12-15`, `2026-12-15T09:30`, local time without a zone).
+- **Dates you pass** are ISO 8601 text: `2026-12-15` or `2026-12-15T09:30` (local time without a zone).
+- **Dates you get** with a time are in UTC (`2026-12-15T01:30:00.000Z`). Convert before showing them and never cut the
+  text: `datetime.fromisoformat(text).astimezone()` in Python, `new Date(text)` in Node. For today's date use
+  `date.today().isoformat()` or `new Date().toLocaleDateString('en-CA')`, not `toISOString().slice(0, 10)` (UTC, so the
+  wrong day for part of the day). Date-only text (all-day reminders, birthdays) needs no conversion.
 
 - Short names: `cove.paste` (data.clipboard.read), `cove.copy` (data.clipboard.write), `cove.notify` (extension.notification.send), `cove.speak` (media.tts.speak).
-- Widget layouts in `.tsx`: add `/** @jsxImportSource cove */` and import `VStack`, `HStack`, `ZStack`, `Text`,
-  `Symbol`, `Image`, `Spacer`, `Divider`, `DateText`, `Gauge`, `Progress`, `Button`, `Link` from `'cove'`.
+- Widget layouts in `.tsx`: add `/** @jsxImportSource cove */` (or `@mana-sdk/widget`) and import any of the 28
+  SwiftUI widget components (`VStack`, `HStack`, `ZStack`, `Grid`, `LazyVGrid`, `Container`, `Text`, `Symbol`, `Image`,
+  `Spacer`, `Divider`, `DateText`, `Gauge`, `Progress`, shapes, gradients, charts, `Button`, `Link`) plus `DataSource`
+  from `'cove'`.
+- Interactive Web Apps: write React 19 `.tsx` / `.jsx` or HTML apps and run them directly (or call
+  `ui.showWebApp({ path })` on a file or folder). Offline `react`, `react-dom/client`, `cove`, and client
+  `@mana-sdk/*` packages plus `import './style.css'` work out of the box over a `127.0.0.1` Secure Context, with
+  transparent camera/AR underlays (`vision.start`, `media.arWorld.start`), native video (`media.video.play`), and
+  one-tap pinning (`ui.showAddToPhone` / `cove://app?path=...`) to Widgets, Home Screen, Siri and Control Center.
 - Safari user scripts: put `*.user.js` with a `// ==UserScript==` header (`@match`, `@exclude`, `@run-at`) in
   `Safari Scripts/` at the top of Cove's folder; call cove.run('script.py', data) to hand off to a Cove script.
 - Pythonista scripts: `cove.pythonista` provides `clipboard`, `console`, `dialogs`, `notification`, `photos`,

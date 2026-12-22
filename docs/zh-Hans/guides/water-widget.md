@@ -1,28 +1,28 @@
 # 带按钮的喝水小组件
 
-脚本通过 `extension.widget.set` 描述布局，小组件会在主屏幕上显示它。点击小组件的按钮会运行另一个脚本，记上一杯水并重新绘制小组件，无需打开 Cove。
+脚本通过 `extension.widget.set` 描述小组件的布局；小组件会将其显示在主屏幕上，点击按钮即可运行另一个脚本来记录一杯水并重新绘制小组件，无需打开 Cove。
 
-## 成品是什么样
+## 你将构建的内容
 
-这是一个小号小组件，有水滴图标、“已喝 5 杯，目标 8 杯”、进度条和“+1 杯”按钮。每点一次就加一杯，每天重新计数。
+一个小号小组件：一滴水图标、“5 of 8 glasses”、进度条以及一个“+1 glass”按钮。每点一次就增加一杯。计数每天重新开始。
 
-## 准备工作
+## 你需要准备
 
-- 装有 Cove 的 iPhone 或 iPad。小组件无需权限。
-- 在 Cove 的文件夹里建一个 `water` 文件夹（我的 iPhone › Cove › water），里面放三个简短的文件。
+- 在 iPhone 或 iPad 上安装 Cove。无需任何权限：小组件不需要权限。
+- 在 Cove 文件夹（我的 iPhone › Cove › water）中创建 `water` 文件夹并放入三个简短的文件。
 
-## 脚本小组件如何工作
+## 脚本小组件的工作原理
 
-- 脚本会发送包含堆叠、文本、符号、进度条和按钮的布局。Cove 保存布局，由“Cove Script”小组件绘制。
-- 小组件会一直显示上次提交的布局，直到脚本再次调用 `set`。
-- 按钮指定要运行的脚本。点击后，脚本会在后台运行，随后小组件会重新绘制。
-- 按钮触发的脚本无法在屏幕上显示界面。调用对话框、选择器或其他需要打开 Cove 的方法时，会返回 `needs-foreground`。
+- 你的脚本发送一个布局：堆栈、文本、符号、进度条、按钮。Cove 会将其保存下来，并由“Cove Script”小组件负责渲染。
+- 小组件在绘制自身时不会运行你的脚本。它会一直显示上一次的布局，直到脚本再次调用 `set`。
+- 按钮会指定一个脚本。点击按钮会在后台运行该脚本，然后重新绘制小组件。
+- 通过按钮运行的脚本无法在屏幕上显示任何内容：对话框、选择器以及其他仅限打开 Cove 时使用的方法会以 `needs-foreground` 失败。
 
 <a id="in-python"></a>
 
-## Python 脚本
+## Python 版本脚本
 
-`water/water.py` 保存杯数并绘制小组件：
+`water/water.py` 负责保存计数并绘制小组件：
 
 ```python
 import json
@@ -66,7 +66,7 @@ def show(state):
     )
 ```
 
-点击按钮会运行 `water/add.py`：
+`water/add.py` 是按钮运行时执行的脚本：
 
 ```python
 import water
@@ -77,7 +77,7 @@ water.save(state)
 water.show(state)
 ```
 
-`water/show.py` 只绘制小组件。手动运行一次即可创建小组件。上面的 `refresh` 设置还会大约每小时运行一次这个脚本，让新的一天从零开始。
+`water/show.py` 仅绘制小组件而不增加计数。先运行它一次以创建小组件；上面的 `refresh` 也会大约每小时运行它一次，这样新的一天就会从零开始。
 
 ```python
 import water
@@ -87,7 +87,7 @@ water.show(water.load())
 
 <a id="in-node"></a>
 
-## Node 脚本
+## Node 版本脚本
 
 `water/water.mjs`：
 
@@ -97,7 +97,7 @@ import { extension } from 'cove';
 
 const GOAL = 8;
 const STATE = new URL('./count.json', import.meta.url);
-const today = () => new Date().toISOString().slice(0, 10);
+const today = () => new Date().toLocaleDateString('en-CA'); // YYYY-MM-DD, local time
 
 export function load() {
   let state = {};
@@ -147,9 +147,9 @@ await show(load());
 
 <a id="in-tsx"></a>
 
-## 使用 JSX 的 TypeScript 脚本
+## 使用 TypeScript 和 JSX 的脚本
 
-在 `.tsx` 文件中，可以用 JSX 编写布局。`VStack`、`Symbol`、`Text`、`Progress`、`Button` 等组件来自 `cove`，生成的节点和前面的写法一样。例如，`<Text size={18}>Hi</Text>` 等同于 `{ type: 'text', text: 'Hi', size: 18 }`。编辑器会自动补全组件属性并标出错误。
+在 `.tsx` 文件中，你可以用 JSX 来编写布局。`VStack`、`Symbol`、`Text`、`Progress`、`Button` 等组件均来自 `cove`，每个组件生成的节点都与上面相同：`<Text size={18}>Hi</Text>` 等同于 `{ type: 'text', text: 'Hi', size: 18 }`。编辑器会自动补全它们的属性并标记错误。
 
 `water/water.tsx`：
 
@@ -160,7 +160,7 @@ import { extension, VStack, Symbol, Text, Progress, Button } from 'cove';
 
 const GOAL = 8;
 const STATE = new URL('./count.json', import.meta.url);
-const today = () => new Date().toISOString().slice(0, 10);
+const today = () => new Date().toLocaleDateString('en-CA'); // YYYY-MM-DD, local time
 
 export type State = { day: string; glasses: number };
 
@@ -212,48 +212,49 @@ import { load, show } from './water.tsx';
 await show(load());
 ```
 
-这里的 JSX 用法：
+这里的 JSX 工作方式：
 
-- 首行的 `/** @jsxImportSource cove */` 告诉 TypeScript 和编辑器，此文件的 JSX 用来生成小组件布局。省略它时，只要 `.tsx` 文件导入了 `cove` 且未引用 React，Cove 仍能运行该文件，但编辑器会报错。要为整个文件夹设置此选项，可将 `{"compilerOptions": {"jsx": "react-jsx", "jsxImportSource": "cove"}}` 写入该文件夹的 `tsconfig.json`。
-- `<Text>` 内的文字就是它显示的文本。`<Button>` 或 `<Link>` 内的文字会成为标题，其他子元素决定其外观。
-- 堆叠中的文字会变成文本节点。`null`、`false` 和 `undefined` 会被略过，因此可以用 `{done && <Text>Done</Text>}`。`map` 生成的列表会被展平。
-- 自定义组件就是返回一个节点的函数，例如 `function Drop() { return <Symbol name="drop.fill" />; }`。
-- JSX 可以和对象混用，例如用 `{ type: 'divider' }` 作为子节点。不使用 JSX 的 `.mjs` 文件可以直接调用组件，例如 `Text({ children: 'Hi' })`。
-- `date` 节点对应 `DateText`，因此仍可使用 JavaScript 自带的 `Date`。`Symbol` 会遮蔽该文件中 JavaScript 自带的 `Symbol`。如果两个都要用，可以给导入的组件换个名称，例如 `import { Symbol as Icon } from 'cove'`。
+- 第一行 `/** @jsxImportSource cove */` 告诉 TypeScript 和编辑器该文件中的 JSX 用于生成小组件布局。即使没有这一行，Cove 仍然可以运行导入了 `cove` 且未提及 React 的 `.tsx` 文件，但编辑器会报错。如果要应用于整个文件夹，请在其 `tsconfig.json` 中加入 `{"compilerOptions": {"jsx": "react-jsx", "jsxImportSource": "cove"}}`。
+- `<Text>` 内的文本就是它的内容。`<Button>` 或 `<Link>` 内的文本是它的标题；其他子元素则决定它的外观。
+- 堆栈中的文本会变成文本节点。`null`、`false` 和 `undefined` 会被忽略，因此 `{done && <Text>Done</Text>}` 可以正常工作。通过 `map` 生成的列表会被展平。
+- 你可以把自定义组件写成返回节点的函数：`function Drop() { return <Symbol name="drop.fill" />; }`。
+- JSX 可以与对象混用：子元素可以是 `{ type: 'divider' }`。在不使用 JSX 的 `.mjs` 文件中，可以直接调用组件：`Text({ children: 'Hi' })`。
+- `date` 节点对应 `DateText`，这样 JavaScript 原生的 `Date` 仍然可以正常使用。`Symbol` 会遮蔽该文件中 JavaScript 原生的 `Symbol`；如果同时需要两者，可以用别名导入：`import { Symbol as Icon } from 'cove'`。
 
 ## 添加到主屏幕
 
-1. 在 Cove 中运行一次 `water/show.py`（或 `water/show.mjs`、`water/show.ts`）。点击“运行”，或在终端中进入 Cove 的文件夹并输入 `python3 water/show.py`。
-2. 按住主屏幕，轻点“编辑”，再轻点“添加小组件”。找到 Cove，选择 **Cove Script**，选取小号并添加。
-3. 按住新小组件，轻点“编辑小组件”，选择 **water**。
-4. 轻点“+1 glass”，稍等片刻，杯数就会增加。
+1. 在 Cove 中运行一次 `water/show.py`（或 `water/show.mjs`、`water/show.ts`）：点按运行，或在 Cove 文件夹的终端中输入 `python3 water/show.py`。
+2. 长按主屏幕，点按“编辑”，然后选择“添加小组件”。找到 Cove 并选择 **Cove Script**。选择小号尺寸并添加。
+3. 长按新建的小组件并点按“编辑小组件”，选择 **water**。
+4. 点按“+1 glass”。片刻后数字就会增加。
 
-布局中的脚本路径（按钮的 `script` 和 `refresh`）可以是相对于 Cove 文件夹的路径，也可以是绝对路径。
+布局中的脚本路径（按钮的 `script`、`refresh`）可以是相对于 Cove 文件夹的路径，也可以是绝对路径。
 
 ## 布局基础
 
-节点采用 `{"type": ..., ...}` 格式，堆叠节点使用 `children`。可用类型包括 `vstack`、`hstack`、`zstack`、`text`、`symbol`（SF Symbol 名称）、`image`（文件路径，Cove 会复制并缩小图片）、`spacer`、`divider`、`date`（实时倒计时或相对时间）、`gauge`、`progress`、`button` 和 `link`。所有节点都可设置 `padding`、`frame`、`background`、`cornerRadius`、`opacity` 和 `foreground`。颜色可用 `#RRGGBB` 或 `blue`、`secondary`、`accent` 等名称。传入颜色列表可生成渐变。
+节点格式为 `{"type": ..., ...}`，堆栈使用 `children`。除了核心节点（`vstack`、`hstack`、`zstack`、`text`、`symbol`、`image`、`spacer`、`divider`、`date`、`gauge`、`progress`、`button`、`link`），Cove 的 SwiftUI 小组件渲染器支持 28 个组件——包括 `Container`、`Grid`、`LazyVGrid`、形状（`Circle`、`Rectangle`、`RoundedRectangle`、`Capsule`）、渐变（`LinearGradient`、`AngularGradient`、`RadialGradient`）以及图表（`BarChart`、`LineChart`、`AreaChart`、`PieChart`、`Chart`）。每个节点都支持 `padding`、`frame`、`background`、`cornerRadius`、`opacity` 和 `foreground`。颜色可以是 `#RRGGBB` 或 `blue`、`secondary`、`accent` 等名称；颜色列表表示渐变。
 
-在 JSX 中，这些类型对应具有相同属性的组件，包括 `VStack`、`HStack`、`ZStack`、`Text`、`Symbol`、`Image`、`Spacer`、`Divider`、`DateText`（对应 `date`）、`Gauge`、`Progress`、`Button` 和 `Link`。
+在 JSX 中，可以从 `'cove'` 或 `'@mana-sdk/widget'` 导入这 28 个组件中的任意一个（命名为 `*.widget.tsx` 的文件会自动启用小组件 JSX）。你也可以使用 `DataSource` 构建器（`calendar`、`reminders`、`weather`、`health`、`location`、`battery`、`network`、`contacts`、`clipboard`、`deviceInfo`、`storage`、`keychain`、`appGroup`、`fetch`、`static`、`timer`）以及 `validateWidgetSpec`。
 
-可通过 `families` 为不同尺寸指定布局，例如 `{"systemSmall": node, "systemMedium": node, "accessoryRectangular": node, ...}`。没有单独指定节点的尺寸会使用 `content`。完整列表见 [extension.widget.set](../reference/extension.md#extension.widget.set)。
+如需适配不同尺寸，可以在 `spec` 上传递 `small`、`medium`、`large` 和 `containerBackground`（或使用 `families`：`{"systemSmall": node, "systemMedium": node, "accessoryRectangular": node, ...}`）。未单独指定节点的尺寸会使用 `content`。完整列表见 [extension.widget.set](../reference/extension.md#extension.widget.set)。
 
-## 使用限制
+## 限制
 
-- 每个小组件最多 500 个节点、24 层嵌套、256 KB 布局数据和 10 张图片。超出限制会返回 `invalid-input`。
-- 刷新脚本大约每隔 `minutes` 分钟运行一次，最短间隔为 15 分钟。实际运行时间由 iOS 决定，通常会晚一些。
-- 小组件的布局只在脚本调用 `set` 时更新。时钟和倒计时可以用 `date` 节点，它会自动更新。
-- 按钮和刷新脚本没有窗口，可以发送通知、访问文件和日历，或调用其他无需界面的方法。`ui.*`、选择器和触感反馈无法使用。
+- 每个小组件最多 500 个节点、24 层嵌套、256 KB 布局和 10 张图片。超出限制的布局会以 `invalid-input` 失败。
+- 刷新脚本大约每隔 `minutes` 分钟运行一次（至少 15 分钟）。实际运行时间由 iOS 决定，通常会更晚一些。
+- 只有在脚本调用 `set` 时小组件才会更新。时钟和倒计时请使用 `date` 节点：它会自动更新。
+- 按钮和刷新脚本没有窗口。通知、文件、日历等后台方法可以正常使用；`ui.*`、选择器和触感反馈不可用。
 
 ## 常见问题
 
-- 小组件提示没有内容可显示。运行一次 `show.py`，再编辑小组件并重新选择 `water`。
-- 点击按钮没有反应。按钮的 `script` 路径必须指向现有文件，并以 Cove 的文件夹为起点。可以在终端中运行 `python3 water/add.py` 查看错误。
-- 出现 `invalid-input`。ID 中可能含有字母、数字、`.`、`_` 和 `-` 之外的字符，也可能是布局超出了上述限制。错误消息会说明原因。
+- 小组件提示没有内容可显示：先运行一次 `show.py`，然后编辑小组件并重新选择 `water`。
+- 点击后没有反应：按钮的 `script` 路径必须指向相对于 Cove 文件夹的现有文件。可以在终端中尝试运行 `python3 water/add.py` 来查看错误信息。
+- `invalid-input`：id 包含除字母、数字、`.`、`_` 和 `-` 以外的字符，或布局超出了上述限制。错误信息会说明具体原因。
 
-## 接下来可以做什么
+## 后续步骤
 
-- 试试单文件版本。Cove“示例”的 `cove-sdk` 文件夹中，`widget_counter.py` 是一个计数器，“+1”按钮会运行同一个脚本。`water_widget.tsx` 将本指南的小组件写在一个 TSX 文件中。`countdown.mjs` 展示了实时活动。
-- 列出或移除小组件可用 [extension.widget.list](../reference/extension.md#extension.widget.list) 和 [extension.widget.remove](../reference/extension.md#extension.widget.remove)。
-- 用每日通知提醒自己喝水，参见[早上一条通知看完全天日程](morning-agenda.md)。
-- 了解如何在没有窗口时运行脚本，参见[基本概念](../concepts.md)。
+- 多尺寸仪表盘与单文件示例：查看 Cove 示例中 `cove-sdk` 文件夹里的 `dashboard.widget.tsx`（渐变、`Gauge`、`BarChart`、`small` + `medium` 布局）、`widget_counter.py`、`water_widget.tsx` 和 `countdown.mjs`（实时活动）。
+- 配合小组件构建全屏交互式应用：参阅[交互式 React 网页应用](web-apps.md)。
+- 列出和移除小组件：[extension.widget.list](../reference/extension.md#extension.widget.list) 和 [extension.widget.remove](../reference/extension.md#extension.widget.remove)。
+- 用每日通知提醒自己喝水：[用一条晨间通知汇总你的一天](morning-agenda.md)。
+- 了解更多关于无窗口运行的信息：[概念](../concepts.md)。

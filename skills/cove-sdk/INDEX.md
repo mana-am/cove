@@ -22,6 +22,13 @@ One line per method: full name, Python name, then what it does. Details: the ref
 - `app.capabilities.get` (Python `cove.app.capabilities.get`): What this device and this way of running can use: the SDK version, the system version and, for every method, whether it can be used here and why not.
 - `app.terminalAccess.list` (Python `cove.app.terminal_access.list`): What programs in Cove's terminal may use: for each kind of personal data (calendar, contacts, location, ...), whether the user allowed it. Programs in Cove Python and Cove Node (python3, node, the Run button) do not need this; only other Linux programs do.
 - `app.terminalAccess.reset` (Python `cove.app.terminal_access.reset`): Forgets the user's answers about terminal programs, so the next terminal program that needs personal data asks again.
+- `app.permission.check` (Python `cove.app.permission.check`): Silently checks the system authorization status for a permission without showing a prompt.
+- `app.permission.request` (Python `cove.app.permission.request`): Requests a system permission (showing the system dialog the first time) and returns whether access is granted.
+- `app.permission.clear` (Python `cove.app.permission.clear`): Clears cached terminal-program access approvals (one permission group or all).
+- `app.visibility.getState` (Python `cove.app.visibility.get_state`): Whether Cove is currently visible on screen and its application state.
+- `app.lifecycle.waitEvent` (Python `cove.app.lifecycle.wait_event`): Waits for the next foreground or background transition of Cove, or returns null on timeout.
+- `app.deepLink.getLast` (Python `cove.app.deep_link.get_last`): The most recent external URL that opened Cove, or null if none has been recorded.
+- `app.deepLink.waitOpen` (Python `cove.app.deep_link.wait_open`): Waits for the next inbound deep link opened in Cove, or returns null on timeout.
 - `communication.email.compose` (Python `cove.communication.email.compose`): Opens the system's mail editor, filled in, for the user to send. Needs a Mail account on the device.
 - `communication.sms.compose` (Python `cove.communication.sms.compose`): Opens the system's message editor (SMS or iMessage), filled in, for the user to send. Not on devices that cannot send messages.
 - `communication.phone.call` (Python `cove.communication.phone.call`): Asks the system to call a phone number; the system asks the user to confirm first.
@@ -51,7 +58,7 @@ One line per method: full name, Python name, then what it does. Details: the ref
 - `data.icloud.kv.remove` (Python `cove.data.icloud.kv.remove`): Deletes a synced value.
 - `data.icloud.kv.getAll` (Python `cove.data.icloud.kv.get_all`): All values scripts synced through iCloud.
 - `data.icloud.kv.synchronize` (Python `cove.data.icloud.kv.synchronize`): Asks iCloud to sync values now instead of at its own time.
-- `device.deviceInfo.getInfo` (Python `cove.device.device_info.get_info`): The device: model, system version, battery, Low Power Mode, dark mode, screen size, language and time zone.
+- `device.deviceInfo.getInfo` (Python `cove.device.device_info.get_info`): The device: name, model, system version, battery, Low Power Mode, dark mode, accessibility, performance tier, screen size, language and time zone.
 - `device.haptics.impact` (Python `cove.device.haptics.impact`): A tap you can feel.
 - `device.haptics.notification` (Python `cove.device.haptics.notification`): The vibration the system uses for a success, a warning or an error.
 - `device.haptics.selection` (Python `cove.device.haptics.selection`): The light tick the system uses when a selection changes.
@@ -61,12 +68,21 @@ One line per method: full name, Python name, then what it does. Details: the ref
 - `device.screen.getOrientation` (Python `cove.device.screen.get_orientation`): Which way Cove's window is turned.
 - `device.motion.isAvailable` (Python `cove.device.motion.is_available`): Whether this device has a motion sensor.
 - `device.motion.read` (Python `cove.device.motion.read`): Records a motion sensor for a while and returns the samples. altitude asks for Motion & Fitness access the first time.
+- `device.motion.waitShake` (Python `cove.device.motion.wait_shake`): Waits until the user physically shakes the device (using debounced accelerometer peaks), or returns null on timeout.
+- `device.magnetometer.isAvailable` (Python `cove.device.magnetometer.is_available`): Whether this device has a magnetometer sensor.
+- `device.magnetometer.read` (Python `cove.device.magnetometer.read`): Records magnetic field samples from the magnetometer for a short duration.
+- `device.volume.get` (Python `cove.device.volume.get`): The current system output volume, from 0 to 1.
+- `device.volume.waitChange` (Python `cove.device.volume.wait_change`): Waits for the next change to the system output volume (e.g., pressing a hardware volume button), or returns null on timeout.
+- `device.microphone.start` (Python `cove.device.microphone.start`): Starts a real-time microphone analyser that computes RMS loudness and normalized FFT frequency bins on device (never saves raw audio). Automatically stops on idle timeout, backgrounding, or Ctrl+C.
+- `device.microphone.next` (Python `cove.device.microphone.next`): Waits for the next real-time loudness and FFT spectrum frame from an active device.microphone.start() session. Cancelling (Ctrl+C) stops the microphone.
+- `device.microphone.stop` (Python `cove.device.microphone.stop`): Stops the active microphone analyser session and releases the audio session.
 - `device.motion.pedometer.query` (Python `cove.device.motion.pedometer.query`): Steps, distance and floors the device counted in a time span (up to the last 7 days). Asks for Motion & Fitness access the first time.
 - `device.compass.isAvailable` (Python `cove.device.compass.is_available`): Whether this device has a compass.
 - `device.compass.getHeading` (Python `cove.device.compass.get_heading`): Which way the top of the device points. Needs no permission.
 - `device.torch.isAvailable` (Python `cove.device.torch.is_available`): Whether this device has a flashlight.
 - `device.torch.on` (Python `cove.device.torch.on`): Turns the flashlight on.
 - `device.torch.off` (Python `cove.device.torch.off`): Turns the flashlight off.
+- `device.torch.toggle` (Python `cove.device.torch.toggle`): Toggles the flashlight on or off and returns its new state.
 - `device.network.getStatus` (Python `cove.device.network.get_status`): Whether the device is online, and how.
 - `device.locale.getAll` (Python `cove.device.locale.get_all`): The user's language and region settings.
 - `device.haptics.playPattern` (Python `cove.device.haptics.play_pattern`): Plays a pattern of taps and buzzes (Core Haptics). iPhone only.
@@ -81,6 +97,7 @@ One line per method: full name, Python name, then what it does. Details: the ref
 - `device.linking.canOpenURL` (Python `cove.device.linking.can_open_url`): Whether an app on this device can open a link. Only common schemes can be checked (https, mailto, tel, sms, maps, shortcuts and a list of popular apps); for any other scheme the answer is false, but openURL still works.
 - `device.linking.openInApp` (Python `cove.device.linking.open_in_app`): Shows a web page in a Safari page inside Cove and waits until the user closes it.
 - `device.linking.callback` (Python `cove.device.linking.callback`): Calls another app with x-callback-url and waits for its answer. Cove adds x-success, x-error and x-cancel links that bring the user back to Cove, opens the link, and returns when the other app opens one of them.
+- `device.linking.openSettings` (Python `cove.device.linking.open_settings`): Opens Cove's page in the system Settings app.
 - `device.shareSheet.share` (Python `cove.device.share_sheet.share`): Shows the system share sheet with text, a link and files, and waits until the user picks something or closes it.
 - `extension.notification.getStatus` (Python `cove.extension.notification.get_status`): Whether Cove may show notifications.
 - `extension.notification.requestPermission` (Python `cove.extension.notification.request_permission`): Asks the user whether Cove may show notifications (only the first time; later it answers at once).
@@ -93,21 +110,39 @@ One line per method: full name, Python name, then what it does. Details: the ref
 - `extension.notification.removeAll` (Python `cove.extension.notification.remove_all`): Cancels every notification your scripts scheduled and removes the shown ones. Cove's own notifications stay.
 - `extension.spotlight.indexItem` (Python `cove.extension.spotlight.index_item`): Adds an item to the system search (Spotlight), or updates it. Tapping it in search opens its url, or its file in Cove.
 - `extension.spotlight.removeItem` (Python `cove.extension.spotlight.remove_item`): Removes an item your scripts added to the system search.
+- `extension.spotlight.removeDomain` (Python `cove.extension.spotlight.remove_domain`): Removes all Spotlight items your scripts indexed under a given domain.
 - `extension.spotlight.removeAll` (Python `cove.extension.spotlight.remove_all`): Removes every item your scripts added to the system search.
 - `extension.spotlight.getItems` (Python `cove.extension.spotlight.get_items`): The items your scripts added to the system search.
-- `extension.liveActivity.start` (Python `cove.extension.live_activity.start`): Shows a Live Activity on the lock screen and in the Dynamic Island: an icon, a title, a line of detail, a progress bar and a countdown. iPhone only; Cove must be open (iOS allows starting one only then).
-- `extension.liveActivity.update` (Python `cove.extension.live_activity.update`): Changes a running Live Activity. Only the values given change; also works while Cove is in the background.
-- `extension.liveActivity.end` (Python `cove.extension.live_activity.end`): Ends a Live Activity, showing a last line of detail.
+- `extension.appGroup.get` (Python `cove.extension.app_group.get`): Reads a JSON value from Cove's shared App Group UserDefaults (namespaced under cove.sdk.appgroup.) for sharing data with widgets and extensions.
+- `extension.appGroup.set` (Python `cove.extension.app_group.set`): Writes a JSON value to Cove's shared App Group UserDefaults (namespaced under cove.sdk.appgroup.). Passing null removes the key.
+- `extension.appGroup.remove` (Python `cove.extension.app_group.remove`): Removes a key from Cove's shared App Group UserDefaults (under cove.sdk.appgroup.).
+- `extension.appGroup.getKeys` (Python `cove.extension.app_group.get_keys`): Lists all keys stored under Cove's shared App Group namespace (cove.sdk.appgroup.), without the prefix.
+- `extension.liveActivity.start` (Python `cove.extension.live_activity.start`): Shows a Live Activity on the lock screen and in the Dynamic Island. Supports either a full 8-region declarative node tree (spec / layoutJSON) or lightweight scalar fields (title, detail, progress, icon, color, endDate). iPhone only; Cove must be open.
+- `extension.liveActivity.update` (Python `cove.extension.live_activity.update`): Changes a running Live Activity. Only the values or layout regions given change (partial 8-region merge); also works while Cove is in the background.
+- `extension.liveActivity.end` (Python `cove.extension.live_activity.end`): Ends a Live Activity, optionally showing a final detail line or completion alert.
 - `extension.liveActivity.list` (Python `cove.extension.live_activity.list`): The Live Activities your scripts started that iOS still knows about.
 - `extension.safari.getInput` (Python `cove.extension.safari.get_input`): The web page this run came with, when it was started from Cove's Safari extension: the user picked this script in the extension's menu, or a page script called cove.run(). Scripts in the "Safari Scripts" folder at the top of Cove's folder are offered there.
 - `extension.safari.setResult` (Python `cove.extension.safari.set_result`): Sends this run's result back to Safari: the extension's menu shows it, and optional JavaScript runs in the page the run came from when the user goes back to Safari (tap ‹ Safari at the top left, or switch apps).
 - `extension.safari.getScripts` (Python `cove.extension.safari.get_scripts`): What Cove's Safari extension finds in the "Safari Scripts" folder at the top of Cove's folder, as it reads it now: page scripts (*.user.js) with the sites they run on, and the Cove scripts its menu offers. Also passes the folder on to the extension at once (Cove does this whenever you leave it, too).
 - `extension.share.getInput` (Python `cove.extension.share.get_input`): What the user shared to this run from another app: they tapped Share, chose Cove and picked this script, and it ran the next time they opened Cove (the share sheet cannot open Cove itself; after five minutes Cove asks first, after a day it drops the request). Scripts in the "Share Scripts" folder at the top of Cove's folder are offered there. Files and pictures are copied to ~/Cove SDK/Shared.
-- `extension.widget.set` (Python `cove.extension.widget.set`): Makes or replaces a home screen widget drawn from a layout. Add the "Cove Script" widget, then edit it to choose this id. Image files the layout names are copied (made smaller); a widget shows the layout until the next set.
-- `extension.widget.get` (Python `cove.extension.widget.get`): One widget your scripts made, with its stored layout (images named by their copies).
+- `extension.widget.set` (Python `cove.extension.widget.set`): Makes or replaces a home screen or lock screen widget drawn from a declarative layout. Add the "Cove Script" widget, then edit it to choose this id. Local image files and remote HTTPS image URLs are cached and downscaled automatically.
+- `extension.widget.setWidget` (Python `cove.extension.widget.set_widget`): Mana-compatible alias for extension.widget.set. Defaults id to "default" when omitted.
+- `extension.widget.setModule` (Python `cove.extension.widget.set_module`): Installs a compiled JavaScript widget module (.widget.tsx bundle) that runs inside the widget extension via JavaScriptCore with safe read-only HTTPS fetch().
+- `extension.widget.get` (Python `cove.extension.widget.get`): One widget your scripts made, with its stored layout (images named by their copies) and whether it has a JS module.
 - `extension.widget.list` (Python `cove.extension.widget.list`): The widgets your scripts made.
-- `extension.widget.remove` (Python `cove.extension.widget.remove`): Deletes a widget's layout and images. Placed widgets showing it say it is gone until a script sets the same id again.
+- `extension.widget.remove` (Python `cove.extension.widget.remove`): Deletes a widget's layout, JS module, images, interaction state and queued actions. Placed widgets showing it say it is gone until a script sets the same id again.
 - `extension.widget.reload` (Python `cove.extension.widget.reload`): Asks iOS to redraw the Cove Script widgets now (set already does this), for example after a date or image they show changed.
+- `extension.widget.reloadKind` (Python `cove.extension.widget.reload_kind`): Reloads WidgetKit timelines for a specific widget kind (such as "CoveScriptWidget" or "CoveRecentRuns").
+- `extension.widget.getDynamicToggle` (Python `cove.extension.widget.get_dynamic_toggle`): Reads the persisted boolean state of an in-widget Toggle control.
+- `extension.widget.setDynamicToggle` (Python `cove.extension.widget.set_dynamic_toggle`): Sets the persisted boolean state of an in-widget Toggle control and reloads widgets.
+- `extension.widget.getDynamicCounter` (Python `cove.extension.widget.get_dynamic_counter`): Reads the persisted numeric state of an in-widget Stepper / Cycle / Segment control.
+- `extension.widget.setDynamicCounter` (Python `cove.extension.widget.set_dynamic_counter`): Sets the persisted numeric state of an in-widget Stepper / Cycle / Segment control and reloads widgets.
+- `extension.widget.getActions` (Python `cove.extension.widget.get_actions`): Returns queued interactive button, toggle and counter taps recorded by widgets and Live Activities, oldest first.
+- `extension.widget.waitAction` (Python `cove.extension.widget.wait_action`): Waits for the next interactive tap from a widget or Live Activity and pops it from the queue, or returns null on timeout.
+- `extension.widget.startLiveActivity` (Python `cove.extension.widget.start_live_activity`): Mana-compatible alias for extension.liveActivity.start. Starts a Live Activity with either an 8-region declarative node tree (spec) or lightweight scalar fields.
+- `extension.widget.updateLiveActivity` (Python `cove.extension.widget.update_live_activity`): Mana-compatible alias for extension.liveActivity.update. Partially merges updated 8-region layout fields or scalar values into a running Live Activity.
+- `extension.widget.endLiveActivity` (Python `cove.extension.widget.end_live_activity`): Mana-compatible alias for extension.liveActivity.end. Ends one Live Activity by id (or all running script Live Activities when id is omitted), with optional completion alert.
+- `extension.widget.listActivities` (Python `cove.extension.widget.list_activities`): Mana-compatible alias for extension.liveActivity.list. Lists running script Live Activities.
 - `media.photoPicker.pick` (Python `cove.media.photo_picker.pick`): Lets the user choose photos or videos with the system picker and copies them into ~/Cove SDK/Photos. Needs no access to the photo library.
 - `media.photoPicker.pickSingle` (Python `cove.media.photo_picker.pick_single`): Lets the user choose one photo or video (media.photoPicker.pick with limit 1) and returns it alone.
 - `media.photoLibrary.requestAccess` (Python `cove.media.photo_library.request_access`): Asks the user whether Cove may read the photo library (only the first time; later it answers at once).
@@ -116,7 +151,9 @@ One line per method: full name, Python name, then what it does. Details: the ref
 - `media.camera.isAvailable` (Python `cove.media.camera.is_available`): Whether this device has a camera Cove can take photos with.
 - `media.camera.takePhoto` (Python `cove.media.camera.take_photo`): Opens the camera for the user to take one photo and saves it as a JPEG in ~/Cove SDK/Camera.
 - `media.camera.recordVideo` (Python `cove.media.camera.record_video`): Opens the camera for the user to record one video and saves it in ~/Cove SDK/Camera.
+- `media.scan.isAvailable` (Python `cove.media.scan.is_available`): Whether live camera scanning (barcodes and Live Text) is supported and available on this device right now.
 - `media.scan.text` (Python `cove.media.scan.text`): Reads the text in an image file (on the device, with Vision).
+- `media.scan.liveText` (Python `cove.media.scan.live_text`): Opens the live camera text scanner (VisionKit Live Text). Tap a highlighted text block or press Done to return the recognized text.
 - `media.scan.barcodeInImage` (Python `cove.media.scan.barcode_in_image`): Finds QR codes and barcodes in an image file.
 - `media.scan.barcode` (Python `cove.media.scan.barcode`): Opens the camera and returns the first QR code or barcode it sees.
 - `media.scan.document` (Python `cove.media.scan.document`): Opens the system document scanner; each scanned page is saved as a JPEG in ~/Cove SDK/Scans.
@@ -124,6 +161,11 @@ One line per method: full name, Python name, then what it does. Details: the ref
 - `media.speech.getStatus` (Python `cove.media.speech.get_status`): Whether Cove may use speech recognition, without asking.
 - `media.speech.requestPermission` (Python `cove.media.speech.request_permission`): Asks the user whether Cove may use speech recognition (only the first time; later it answers at once).
 - `media.speech.getLanguages` (Python `cove.media.speech.get_languages`): The languages speech recognition supports.
+- `media.speech.getDownloadedLanguages` (Python `cove.media.speech.get_downloaded_languages`): Lists language codes that have on-device offline speech recognition models ready on this device.
+- `media.speech.prepareLanguage` (Python `cove.media.speech.prepare_language`): Checks and downloads the on-device speech recognition model for a language when supported (uses AssetInventory on iOS 26+).
+- `media.speech.session.start` (Python `cove.media.speech.session.start`): Starts a streaming microphone dictation session; poll partial and final transcripts with media.speech.session.next and finish with media.speech.session.stop.
+- `media.speech.session.next` (Python `cove.media.speech.session.next`): Waits for and returns queued streaming transcription events from an active speech session.
+- `media.speech.session.stop` (Python `cove.media.speech.session.stop`): Stops a streaming speech session, finalizes recognition, and returns the final transcript (and audioPath if captureAudio was enabled).
 - `media.speech.transcribe` (Python `cove.media.speech.transcribe`): Turns speech in an audio or video file into text. Without onDevice the system may send the audio to Apple, and long files may be cut at about a minute.
 - `media.speech.listen` (Python `cove.media.speech.listen`): Listens with the microphone and returns what was said. Stops after the given time, or 2 seconds after the speaker stops.
 - `media.tts.speak` (Python `cove.media.tts.speak`, short `cove.speak`): Reads text aloud with the system voice. Returns when it has finished speaking.
@@ -135,8 +177,27 @@ One line per method: full name, Python name, then what it does. Details: the ref
 - `media.player.resume` (Python `cove.media.player.resume`): Continues after a pause (from the start when it had finished).
 - `media.player.stop` (Python `cove.media.player.stop`): Stops playing and forgets the file.
 - `media.player.seek` (Python `cove.media.player.seek`): Jumps to a time in what is playing.
+- `media.player.setRate` (Python `cove.media.player.set_rate`): Sets playback speed (0.25x to 4.0x) immediately and remembers it for subsequent play/resume calls.
+- `media.player.setVolume` (Python `cove.media.player.set_volume`): Adjusts playback volume dynamically without restarting the track.
 - `media.player.getState` (Python `cove.media.player.get_state`): What the player is doing.
+- `media.nowPlaying.set` (Python `cove.media.now_playing.set`): Updates the lock screen and Control Center Now Playing card metadata and artwork.
+- `media.nowPlaying.get` (Python `cove.media.now_playing.get`): Reads the current lock screen / Control Center Now Playing metadata summary.
+- `media.nowPlaying.clear` (Python `cove.media.now_playing.clear`): Clears the lock screen and Control Center Now Playing metadata.
+- `media.nowPlaying.enableRemoteCommands` (Python `cove.media.now_playing.enable_remote_commands`): Registers lock screen, Control Center, and headphone remote control commands and queues triggered events for media.nowPlaying.waitCommand.
+- `media.nowPlaying.disableRemoteCommands` (Python `cove.media.now_playing.disable_remote_commands`): Unregisters all remote control commands and clears any queued command events.
+- `media.nowPlaying.waitCommand` (Python `cove.media.now_playing.wait_command`): Waits for the next remote control command from the lock screen, Control Center, or headphones.
+- `media.sticker.isAvailable` (Python `cove.media.sticker.is_available`): Whether Apple Vision foreground subject sticker extraction is supported on this OS.
+- `media.sticker.extract` (Python `cove.media.sticker.extract`): Extracts the foreground subject from an image into a transparent PNG and a die-cut outlined sticker PNG in ~/Cove SDK/Stickers.
+- `media.sticker.create` (Python `cove.media.sticker.create`): Interactive sticker creator: picks or takes a photo when no input is given, extracts the foreground subject, and shows a native preview confirmation sheet.
+- `media.screenshot.capture` (Python `cove.media.screenshot.capture`): Captures Cove's active screen window as a PNG in ~/Cove SDK/Screenshots, optionally presenting the system share sheet.
+- `media.ar.isSupported` (Python `cove.media.ar.is_supported`): Whether ARKit world tracking and AR Quick Look are supported on this device.
+- `media.ar.preview` (Python `cove.media.ar.preview`): Opens a local or remote .usdz 3D model full screen in Apple's native AR Quick Look viewer.
+- `media.arWorld.start` (Python `cove.media.ar_world.start`): Starts an ARKit 6DoF world-tracking session with plane detection and optional people occlusion / on-screen preview.
+- `media.arWorld.next` (Python `cove.media.ar_world.next`): Waits for and returns the latest camera pose, projection matrix, light estimate, and detected planes from an AR world session.
+- `media.arWorld.hitTest` (Python `cove.media.ar_world.hit_test`): Casts a ray from normalized viewport coordinates (0 to 1) into the AR world to find intersections with detected or estimated planes.
+- `media.arWorld.stop` (Python `cove.media.ar_world.stop`): Stops and destroys a running AR world-tracking session and removes any preview overlay.
 - `media.audio.record` (Python `cove.media.audio.record`): Records from the microphone into an AAC .m4a file.
+- `media.video.play` (Python `cove.media.video.play`): Plays a network video, HLS (.m3u8) stream or local video file in the native iOS AVPlayerViewController, supporting custom HTTP headers (such as Referer or User-Agent), playback speed, AirPlay and Picture in Picture.
 - `pim.calendar.requestAccess` (Python `cove.pim.calendar.request_access`): Asks the user to let Cove read and change their calendars (only the first time; later it answers at once).
 - `pim.calendar.getCalendars` (Python `cove.pim.calendar.get_calendars`): The user's calendars.
 - `pim.calendar.getEvents` (Python `cove.pim.calendar.get_events`): Events between two dates, earliest first. Repeating events appear once per occurrence.
@@ -162,16 +223,21 @@ One line per method: full name, Python name, then what it does. Details: the ref
 - `pim.location.geocode` (Python `cove.pim.location.geocode`): Places matching an address (needs the network).
 - `pim.map.search` (Python `cove.pim.map.search`): Finds places with Apple Maps, such as coffee shops near a point (needs the network).
 - `pim.map.getDirections` (Python `cove.pim.map.get_directions`): A route between two places with Apple Maps: distance, travel time and turn-by-turn steps (needs the network). Without origin it starts at the current location (Cove must be open).
+- `pim.map.getETA` (Python `cove.pim.map.get_eta`): Fast estimated travel time and distance between two places with Apple Maps (needs the network). Without origin it starts at the current location (Cove must be open).
+- `pim.map.showMap` (Python `cove.pim.map.show_map`): Shows an interactive Apple Maps sheet inside Cove with optional pins, and waits until the user taps a pin or closes the map.
 - `pim.map.open` (Python `cove.pim.map.open`): Opens Apple Maps at a place, or with a search, or with directions to it. Cove goes to the background.
 - `pim.alarm.isAvailable` (Python `cove.pim.alarm.is_available`): Whether alarms and timers can be set here (iOS 26 or later, in a build of Cove that has them).
 - `pim.alarm.getAuthState` (Python `cove.pim.alarm.get_auth_state`): Whether Cove may set alarms.
 - `pim.alarm.requestAuth` (Python `cove.pim.alarm.request_auth`): Asks the user to let Cove set alarms and timers (only the first time; later it answers at once).
 - `pim.alarm.create` (Python `cove.pim.alarm.create`): Sets an alarm or a timer that rings like the Clock app's, even with the Ring/Silent switch off. Give exactly one of: duration (a timer), date (once at that moment), or hour and minute (the next time it is that time, or every week on weekdays).
-- `pim.alarm.list` (Python `cove.pim.alarm.list`): The alarms and timers Cove has set that have not finished.
+- `pim.alarm.update` (Python `cove.pim.alarm.update`): Updates an existing alarm or timer in place by id and reschedules it if enabled.
+- `pim.alarm.setEnabled` (Python `cove.pim.alarm.set_enabled`): Turns an alarm off while keeping its saved configuration, or re-enables and reschedules it under the same id.
+- `pim.alarm.list` (Python `cove.pim.alarm.list`): The alarms and timers Cove has set that have not finished, including disabled alarms kept on file.
 - `pim.alarm.delete` (Python `cove.pim.alarm.delete`): Cancels an alarm or timer.
 - `pim.alarm.pause` (Python `cove.pim.alarm.pause`): Pauses a running timer.
 - `pim.alarm.resume` (Python `cove.pim.alarm.resume`): Resumes a paused timer.
 - `pim.alarm.stop` (Python `cove.pim.alarm.stop`): Stops an alarm or timer that is ringing now.
+- `pim.alarm.snooze` (Python `cove.pim.alarm.snooze`): Snoozes a ringing alarm using its configured postAlert duration while preserving its repeat schedule.
 - `pim.weather.getCurrent` (Python `cove.pim.weather.get_current`): The weather now from Apple Weather (needs the network). Without latitude and longitude it uses the current location (Cove must be open). Show the attribution wherever you show the data.
 - `pim.weather.getDaily` (Python `cove.pim.weather.get_daily`): The forecast for the next days from Apple Weather (needs the network). Without latitude and longitude it uses the current location (Cove must be open).
 - `pim.health.requestAccess` (Python `cove.pim.health.request_access`): Asks the user which Health data Cove may read and save (the system sheet shows only once per kind). Health never says whether reading was refused: refused data just looks empty.
@@ -181,7 +247,15 @@ One line per method: full name, Python name, then what it does. Details: the ref
 - `pim.health.querySleep` (Python `cove.pim.health.query_sleep`): Sleep in a time range (the last 24 hours by default), in minutes.
 - `pim.health.queryWorkouts` (Python `cove.pim.health.query_workouts`): Workouts in a time range (the last 30 days by default), newest first.
 - `pim.health.queryActiveEnergy` (Python `cove.pim.health.query_active_energy`): Active energy burned between two moments (today so far by default).
+- `pim.health.queryBasalEnergy` (Python `cove.pim.health.query_basal_energy`): Basal (resting) energy burned between two moments (today so far by default).
 - `pim.health.queryDistance` (Python `cove.pim.health.query_distance`): Walking and running distance between two moments (today so far by default).
+- `pim.health.queryFlightsClimbed` (Python `cove.pim.health.query_flights_climbed`): Flights of stairs climbed between two moments (today so far by default).
+- `pim.health.queryMindfulMinutes` (Python `cove.pim.health.query_mindful_minutes`): Mindful session minutes recorded between two moments (today so far by default).
+- `pim.health.queryRestingHeartRate` (Python `cove.pim.health.query_resting_heart_rate`): The latest resting heart rate sample in a time range (any time by default).
+- `pim.health.queryBloodOxygen` (Python `cove.pim.health.query_blood_oxygen`): The latest blood oxygen saturation (SpO2) reading in a time range (any time by default).
+- `pim.health.queryBodyTemperature` (Python `cove.pim.health.query_body_temperature`): The latest body or sleeping wrist temperature reading in a time range (any time by default).
+- `pim.health.queryHeartRateVariability` (Python `cove.pim.health.query_heart_rate_variability`): The latest heart rate variability (SDNN) reading in a time range (any time by default).
+- `pim.health.queryRespiratoryRate` (Python `cove.pim.health.query_respiratory_rate`): The latest respiratory rate reading in a time range (any time by default).
 - `pim.health.queryWeight` (Python `cove.pim.health.query_weight`): The latest body weight in a time range (any time by default).
 - `pim.health.saveWeight` (Python `cove.pim.health.save_weight`): Saves a body weight to Health.
 - `pim.health.saveWorkout` (Python `cove.pim.health.save_workout`): Saves a finished workout to Health, with its energy and distance if given.
@@ -193,9 +267,23 @@ One line per method: full name, Python name, then what it does. Details: the ref
 - `ui.prompt` (Python `cove.ui.prompt`): Asks for text in an alert with one or more text fields. Returns the text, or null when cancelled.
 - `ui.pickDate` (Python `cove.ui.pick_date`): Lets the user pick a date, a time or a duration in a small sheet with Done and Cancel.
 - `ui.quickLook` (Python `cove.ui.quick_look`): Previews files (images, PDFs, videos, text, Office documents, 3D models) full screen, as the Files app does. Returns when it is closed.
-- `ui.showWebPage` (Python `cove.ui.show_web_page`): Shows a web page in a sheet the user sees and can use: HTML you give, a web address, or a local .html file. Returns when it is closed. (web.* loads pages out of sight instead.)
+- `ui.showWebPage` (Python `cove.ui.show_web_page`): Shows a web page or local web app in a sheet or full-screen view: HTML, a web address, a local .html/.tsx/.jsx/.ts/.js file, or a folder. Local pages receive the full window.cove and @mana-sdk/* native bridges by default. Returns when closed.
+- `ui.showWebApp` (Python `cove.ui.show_web_app`): Launches a full-screen immersive web app with Mana-style native app feel, persistent storage, offline React and @mana-sdk/* modules, and full window.cove + Mana native bridges. Accepts an HTML string, local .html/.tsx/.jsx/.ts/.js entry file, app folder, or URL.
 - `ui.toast` (Python `cove.ui.toast`): Shows a short message in a banner at the bottom of Cove that hides by itself. Does not wait for it.
 - `ui.pickFromList` (Python `cove.ui.pick_from_list`): Lets the user choose from a list in a sheet, one item or several, with optional search.
+- `ui.showHUD` (Python `cove.ui.show_hud`): Shows a floating glass HUD capsule for ongoing loading (progress) or a brief status result (success or error). Calling success or error while progress is showing morphs the HUD smoothly in place and hides it automatically.
+- `ui.hideHUD` (Python `cove.ui.hide_hud`): Hides the HUD shown by ui.showHUD immediately.
+- `ui.pickColor` (Python `cove.ui.pick_color`): Opens the system color picker sheet and waits for the user to pick a color. Returns #RRGGBB or #RRGGBBAA, or null when closed without picking.
+- `ui.dismiss` (Python `cove.ui.dismiss`): Dismisses any active dialog, sheet or web view presented by a user script.
+- `ui.showAddToPhone` (Python `cove.ui.show_add_to_phone`): Opens the 3-in-1 Add to Phone sheet (Widget, Home Screen icon via Safari, Siri/Shortcuts & Control Center) and pins a Web App or script in Cove's folder for one-tap launching.
+- `vision.isAvailable` (Python `cove.vision.is_available`): Reports which on-device vision detectors, cameras, and live preview effects are supported on this device.
+- `vision.analyzeImage` (Python `cove.vision.analyze_image`): Runs on-device Apple Vision analysis on a local image file to extract 21-point hand poses and geometric gestures, 33-point body poses, face landmarks with yaw/pitch/roll, and an optional person segmentation mask PNG.
+- `vision.start` (Python `cove.vision.start`): Starts a live camera vision session (AVCapture) with optional native preview overlay and Core Image beauty/filter/background effects.
+- `vision.next` (Python `cove.vision.next`): Waits for and returns the latest processed perception frame from a running vision session.
+- `vision.updatePreview` (Python `cove.vision.update_preview`): Updates the geometry, mirroring, fit mode, corner radius, or visibility of the live camera preview overlay.
+- `vision.setEffects` (Python `cove.vision.set_effects`): Updates live Core Image beauty, color filter, and person-segmented background replacement effects on a running vision session.
+- `vision.stop` (Python `cove.vision.stop`): Stops a running vision session, releases the camera, and removes any preview overlay.
 - `web.evaluate` (Python `cove.web.evaluate`): Loads a web page out of sight, runs your JavaScript in it and returns the result. The script is the body of an async function: use await, and return a value. Each call starts with no cookies or saved data.
 - `web.getHTML` (Python `cove.web.get_html`): Loads a web page out of sight and returns its HTML after the page's own JavaScript ran.
 - `web.screenshot` (Python `cove.web.screenshot`): Takes a picture of a web page and saves it as a PNG in Cove's folder in the Files app (Cove SDK/Web).
+- `web.download` (Python `cove.web.download`): Downloads a file from an http or https URL directly to disk.

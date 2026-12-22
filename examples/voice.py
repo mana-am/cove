@@ -33,6 +33,4 @@ try:
             time.sleep(0.5)
         print("Saved at", recording)
 except cove.CoveError as error:
-    if error.code not in ("capability-unavailable", "permission-denied"):
-        raise
     print(f"Not available here ({error.code}): {error}")

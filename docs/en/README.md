@@ -16,6 +16,7 @@ Step-by-step setup and workflow tutorials for getting real work done on iPad and
 
 Each of these is a short recipe with the whole script, ready to copy.
 
+- **[Interactive React Web Apps](guides/web-apps.md)**: Run React 19 `.tsx` apps offline with `@mana-sdk/*`, live camera/AR overlays, and pin them to your Home Screen, Widgets, Siri or Control Center.
 - **[A widget with a button](guides/water-widget.md)**: Count glasses of water from your Home Screen, without opening Cove.
 - **[Your day in one notification](guides/morning-agenda.md)**: Today's events from your calendar, every morning.
 - **[Text from a photo](guides/photo-ocr.md)**: Pick a photo and copy the text in it.
@@ -59,8 +60,8 @@ That is all an SDK call is: a name, such as `notify`, and a few values, such as 
 - Your calendars, reminders and contacts, your location, maps, alarms and timers, the weather and Health.
 - Photos and the camera, reading text and QR codes, speaking and listening, playing and recording sound.
 - The clipboard, the Keychain for passwords and keys, the file picker and iCloud Drive.
-- Alerts, lists, date pickers, file previews and web pages, on screen.
-- Shortcuts and Siri, links that run your scripts, and Apple's on-device AI and translation.
+- Alerts, lists, date pickers, color pickers, file previews, interactive React 19 / HTML Web Apps (`ui.showWebApp`) and one-tap Add to Phone (`ui.showAddToPhone`), on screen.
+- Live camera Vision effects, World AR, native video playback (`media.video.play`), Shortcuts, Siri, Control Center buttons, `cove://app` / `cove://run` links, and Apple's on-device AI and translation.
 
 Everything runs on your device. Cove has no server in between: your calendar, photos and location never leave your iPhone or iPad unless your own script sends them somewhere.
 

@@ -2,7 +2,7 @@
 
 # 示例
 
-Cove 自带 26 个简短脚本，用来演示 SDK 的用法。这些脚本已在你的设备上，可以直接运行。
+Cove 自带 27 个简短脚本，用来演示 SDK 的用法。这些脚本已在你的设备上，可以直接运行。
 
 ## 打开示例
 
@@ -282,7 +282,8 @@ if not title:
 
 due = (datetime.now() + timedelta(hours=1)).isoformat(timespec="minutes")
 reminder = cove.pim.reminders.create_reminder(title=title, due_date=due, notes="Added by a Cove example")
-print(f"Added \"{reminder['title']}\" to {reminder['list']}, due {reminder['dueDate']}.")
+when = datetime.fromisoformat(reminder["dueDate"]).astimezone()  # Cove answers in UTC; show local time
+print(f"Added \"{reminder['title']}\" to {reminder['list']}, due {when:%H:%M}.")
 ```
 
 </details>
@@ -359,8 +360,6 @@ if not cove.pim.location.request_permission():
 try:
     here = cove.pim.location.get_current(accuracy="hundredMeters")
 except cove.CoveError as error:
-    if error.code not in ("needs-foreground", "capability-unavailable", "timeout", "native-error"):
-        raise
     print(f"No location right now ({error.code}): {error}")
     sys.exit(0)
 
@@ -374,16 +373,12 @@ try:
     for cafe in cove.pim.map.search(query="coffee", latitude=latitude, longitude=longitude, limit=3):
         print(f"  ☕ {cafe['name']}, {cafe['distance']:.0f} m away")
 except cove.CoveError as error:
-    if error.code not in ("native-error", "timeout"):
-        raise
-    print(f"Apple Maps did not answer (offline?): {error}")
+    print(f"Apple Maps did not answer ({error.code}): {error}")
 
 try:
     weather = cove.pim.weather.get_current(latitude=latitude, longitude=longitude)
     print(f"Weather: {weather['description']}, {weather['temperature']:.0f} °C ({weather['attribution']['serviceName']})")
 except cove.CoveError as error:
-    if error.code not in ("capability-unavailable", "native-error", "timeout"):
-        raise
     print(f"No weather here ({error.code}): {error}")
 ```
 
@@ -433,8 +428,6 @@ try:
             time.sleep(0.5)
         print("Saved at", recording)
 except cove.CoveError as error:
-    if error.code not in ("capability-unavailable", "permission-denied"):
-        raise
     print(f"Not available here ({error.code}): {error}")
 ```
 
@@ -880,7 +873,7 @@ async function step(name, part) {
   try {
     await part();
   } catch (error) {
-    if (!(error instanceof CoveError) || !['capability-unavailable', 'needs-foreground', 'permission-denied'].includes(error.code)) throw error;
+    if (!(error instanceof CoveError)) throw error;
     console.log(`${name}: not available here (${error.code}): ${error.message}`);
   }
 }
@@ -942,8 +935,8 @@ try {
     };`,
   });
 } catch (error) {
-  if (!(error instanceof CoveError) || !['native-error', 'timeout'].includes(error.code)) throw error;
-  console.log(`Could not load ${url} (offline?): ${error.message}`);
+  if (!(error instanceof CoveError)) throw error;
+  console.log(`Could not load ${url} (${error.code}): ${error.message}`);
   process.exit(0);
 }
 console.log(`Title: ${page.title}`);
@@ -955,13 +948,54 @@ if (!status.available) {
   console.log(`No summary: the on-device model is not available here. ${status.message}`);
   process.exit(0);
 }
-const summary = await ai.local.generate({
-  prompt: page.text.slice(0, 8000),
-  instructions: 'Summarize the text in two short sentences.',
-  temperature: 0,
-});
+let summary;
+try {
+  summary = await ai.local.generate({
+    prompt: page.text.slice(0, 8000),
+    instructions: 'Summarize the text in two short sentences.',
+    temperature: 0,
+  });
+} catch (error) {
+  // For example busy: the model is answering someone else; run it again in a moment.
+  if (!(error instanceof CoveError)) throw error;
+  console.log(`No summary (${error.code}): ${error.message}`);
+  process.exit(0);
+}
 await data.clipboard.write({ text: summary });
 console.log(`\nSummary (copied):\n${summary}`);
+```
+
+</details>
+
+### video_player.mjs
+
+支持自定义 HTTP 请求头和画中画的原生全屏视频播放（`media.video.play`）.
+
+**可能请求的权限**: 无
+
+<details><summary>显示代码</summary>
+
+```js
+// Plays a remote HLS (.m3u8) video with the native iOS AVPlayerViewController,
+// supporting custom HTTP headers, playback speed, AirPlay and Picture-in-Picture.
+// May ask for: Nothing.
+
+import { media, ui } from 'cove';
+
+const result = await media.video.play({
+  url: 'https://devstreaming-cdn.apple.com/videos/streaming/examples/img_bipbop_adv_example_fmp4/master.m3u8',
+  title: 'Apple HLS Sample',
+  headers: {
+    'User-Agent': 'CovePlayer/1.0',
+  },
+  autoplay: true,
+  allowsPictureInPicture: true,
+});
+
+await ui.toast({
+  text: result.completed ? 'Playback finished' : `Stopped at ${Math.round(result.position)}s`,
+  style: 'info',
+});
 ```
 
 </details>

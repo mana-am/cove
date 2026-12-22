@@ -4,12 +4,13 @@
 
 选取和保存照片、拍照、识别图片中的文字和条码、朗读和识别语音，以及播放和录制音频。
 
-共 29 个方法。在 Python 中先执行 `import cove`，再调用 `cove.media.…`。Node 用法为 `const { media } = require('cove')`。终端用法为 `cove call media.… '<json>'`。
+共 55 个方法。在 Python 中先执行 `import cove`，再调用 `cove.media.…`。Node 用法为 `const { media } = require('cove')`。终端用法为 `cove call media.… '<json>'`。
 
 ## 常用方法
 
 - [`media.photoPicker.pickSingle`](#media.photoPicker.pickSingle): 让用户选择一张照片或一段视频（相当于以 limit 为 1 调用 media.photoPicker.pick），直接返回该项目。
-- [`media.camera.takePhoto`](#media.camera.takePhoto): 打开相机让用户拍摄一张照片，并将照片以 JPEG 格式保存到 ~/Cove SDK/Camera。
+- [`media.camera.takePhoto`](#media.camera.takePhoto): 打开相机让用户拍摄一张照片，并以 JPEG 格式保存到 ~/Cove SDK/Camera。
+- [`media.video.play`](#media.video.play): 在原生 iOS AVPlayerViewController 中播放网络视频、HLS（.m3u8）流或本地视频文件，支持自定义 HTTP 请求头（如 Referer 或 User-Agent）、播放倍速、隔空播放和画中画。
 - [`media.scan.text`](#media.scan.text): 在设备上使用 Vision 识别图像文件中的文字。
 - [`media.tts.speak`](#media.tts.speak): 使用系统语音朗读文本，朗读结束后返回。
 
@@ -21,16 +22,23 @@
 - [`media.photoLibrary.save`](#media.photoLibrary.save): 将图像或视频文件保存到照片图库。首次使用时会请求添加照片的权限。
 - [`media.photoLibrary.getLatest`](#media.photoLibrary.getLatest): 获取照片图库中最新的照片、截屏或视频，并以原始格式复制到 ~/Cove SDK/Photos。照片通常为 HEIC 格式。需要访问整个图库的权限。
 - [`media.camera.isAvailable`](#media.camera.isAvailable): 检查此设备是否有可供 Cove 拍照的摄像头。
-- [`media.camera.takePhoto`](#media.camera.takePhoto): 打开相机让用户拍摄一张照片，并将照片以 JPEG 格式保存到 ~/Cove SDK/Camera。
+- [`media.camera.takePhoto`](#media.camera.takePhoto): 打开相机让用户拍摄一张照片，并以 JPEG 格式保存到 ~/Cove SDK/Camera。
 - [`media.camera.recordVideo`](#media.camera.recordVideo): 打开相机让用户录制一段视频，并保存到 ~/Cove SDK/Camera。
+- [`media.scan.isAvailable`](#media.scan.isAvailable): 此设备当前是否支持并可使用实时相机扫描（条形码和实况文本）。
 - [`media.scan.text`](#media.scan.text): 在设备上使用 Vision 识别图像文件中的文字。
+- [`media.scan.liveText`](#media.scan.liveText): 打开实时相机文本扫描器（VisionKit 实况文本）。轻点高亮的文本块或按下“完成”即可返回识别出的文本。
 - [`media.scan.barcodeInImage`](#media.scan.barcodeInImage): 查找图像文件中的二维码和条形码。
 - [`media.scan.barcode`](#media.scan.barcode): 打开相机，返回识别到的第一个二维码或条形码。
-- [`media.scan.document`](#media.scan.document): 打开系统文稿扫描器，将扫描的每一页以 JPEG 格式保存到 ~/Cove SDK/Scans。
+- [`media.scan.document`](#media.scan.document): 打开系统文稿扫描仪；扫描的每一页都会以 JPEG 格式保存到 ~/Cove SDK/Scans。
 - [`media.speech.isAvailable`](#media.speech.isAvailable): 检查指定语言的语音识别当前是否可用。
 - [`media.speech.getStatus`](#media.speech.getStatus): 检查 Cove 是否可使用语音识别，无需询问用户。
 - [`media.speech.requestPermission`](#media.speech.requestPermission): 首次调用时询问用户是否允许 Cove 使用语音识别，之后会立即返回结果。
 - [`media.speech.getLanguages`](#media.speech.getLanguages): 获取语音识别支持的语言。
+- [`media.speech.getDownloadedLanguages`](#media.speech.getDownloadedLanguages): 列出此设备上已就绪的端侧离线语音识别模型对应的语言代码。
+- [`media.speech.prepareLanguage`](#media.speech.prepareLanguage): 在支持的设备上检查并下载指定语言的端侧语音识别模型（iOS 26+ 使用 AssetInventory）。
+- [`media.speech.session.start`](#media.speech.session.start): 启动流式麦克风听写会话；使用 media.speech.session.next 轮询临时和最终转写结果，使用 media.speech.session.stop 结束会话。
+- [`media.speech.session.next`](#media.speech.session.next): 等待并返回当前语音会话中排队的流式转写事件。
+- [`media.speech.session.stop`](#media.speech.session.stop): 停止流式语音会话，完成识别，并返回最终转写文本（如果启用了 captureAudio，还会返回 audioPath）。
 - [`media.speech.transcribe`](#media.speech.transcribe): 将音频或视频文件中的语音转为文字。未启用 onDevice 时，系统可能会将音频发送给 Apple，较长的文件可能在约一分钟处截断。
 - [`media.speech.listen`](#media.speech.listen): 通过麦克风收听并返回识别出的文字。达到指定时长或说话者停顿 2 秒后停止。
 - [`media.tts.speak`](#media.tts.speak): 使用系统语音朗读文本，朗读结束后返回。
@@ -42,8 +50,27 @@
 - [`media.player.resume`](#media.player.resume): 继续播放。若已播完，则从头播放。
 - [`media.player.stop`](#media.player.stop): 停止播放并清除当前播放的文件。
 - [`media.player.seek`](#media.player.seek): 跳到当前播放内容中的指定时间。
-- [`media.player.getState`](#media.player.getState): 获取播放器的当前状态。
+- [`media.player.setRate`](#media.player.setRate): 立即设置播放倍速（0.25x 到 4.0x），并为后续播放/恢复调用保留该设置。
+- [`media.player.setVolume`](#media.player.setVolume): 在不重新开始播放音轨的情况下动态调整播放音量。
+- [`media.player.getState`](#media.player.getState): 获取播放器当前的播放状态。
+- [`media.nowPlaying.set`](#media.nowPlaying.set): 更新锁定屏幕和控制中心“正在播放”卡片的元数据和封面。
+- [`media.nowPlaying.get`](#media.nowPlaying.get): 读取当前锁定屏幕/控制中心“正在播放”的元数据摘要。
+- [`media.nowPlaying.clear`](#media.nowPlaying.clear): 清除锁定屏幕和控制中心的“正在播放”元数据。
+- [`media.nowPlaying.enableRemoteCommands`](#media.nowPlaying.enableRemoteCommands): 注册锁定屏幕、控制中心和耳机的远程控制命令，并将触发的事件排队供 media.nowPlaying.waitCommand 读取。
+- [`media.nowPlaying.disableRemoteCommands`](#media.nowPlaying.disableRemoteCommands): 取消注册所有远程控制命令，并清除所有已排队的命令事件。
+- [`media.nowPlaying.waitCommand`](#media.nowPlaying.waitCommand): 等待来自锁定屏幕、控制中心或耳机的下一个远程控制命令。
+- [`media.sticker.isAvailable`](#media.sticker.isAvailable): 此系统版本是否支持 Apple Vision 前景主体贴纸提取。
+- [`media.sticker.extract`](#media.sticker.extract): 从图片中提取前景主体，生成透明 PNG 和带模切描边的贴纸 PNG 并保存到 ~/Cove SDK/Stickers。
+- [`media.sticker.create`](#media.sticker.create): 交互式贴纸制作器：未提供输入时会选择或拍摄照片，提取前景主体，并显示原生预览确认面板。
+- [`media.screenshot.capture`](#media.screenshot.capture): 将 Cove 当前活动屏幕窗口截取为 PNG 并保存到 ~/Cove SDK/Screenshots，可选择打开系统共享表单。
+- [`media.ar.isSupported`](#media.ar.isSupported): 此设备是否支持 ARKit 世界跟踪和 AR 快速查看。
+- [`media.ar.preview`](#media.ar.preview): 在 Apple 原生 AR 快速查看器中全屏打开本地或远程 .usdz 3D 模型。
+- [`media.arWorld.start`](#media.arWorld.start): 启动 ARKit 6DoF 世界跟踪会话，支持平面检测以及可选的人物遮挡/屏幕预览。
+- [`media.arWorld.next`](#media.arWorld.next): 等待并返回 AR 世界会话中最新的相机位姿、投影矩阵、光照估计和已检测平面。
+- [`media.arWorld.hitTest`](#media.arWorld.hitTest): 从归一化视口坐标（0 到 1）向 AR 世界投射射线，以查找与已检测或估算平面的交点。
+- [`media.arWorld.stop`](#media.arWorld.stop): 停止并销毁正在运行的 AR 世界跟踪会话，并移除所有预览覆盖层。
 - [`media.audio.record`](#media.audio.record): 用麦克风录音，保存为 AAC 编码的 .m4a 文件。
+- [`media.video.play`](#media.video.play): 在原生 iOS AVPlayerViewController 中播放网络视频、HLS（.m3u8）流或本地视频文件，支持自定义 HTTP 请求头（如 Referer 或 User-Agent）、播放倍速、隔空播放和画中画。
 
 ## media.photoPicker
 
@@ -408,16 +435,16 @@ cove call media.camera.isAvailable
 
 ### media.camera.takePhoto
 
-打开相机让用户拍摄一张照片，并将照片以 JPEG 格式保存到 ~/Cove SDK/Camera。
+打开相机让用户拍摄一张照片，并以 JPEG 格式保存到 ~/Cove SDK/Camera。
 
 **用法**
 
 ```python
-cove.media.camera.take_photo(camera="rear")
+cove.media.camera.take_photo(camera="rear", allows_editing=False)
 ```
 
 ```js
-await media.camera.takePhoto({ camera? })
+await media.camera.takePhoto({ camera?, allowsEditing? })
 ```
 
 ```sh
@@ -428,11 +455,12 @@ cove call media.camera.takePhoto ['{…}']
 
 | 参数 | 类型 | 必填 | 默认值 | 说明 |
 | --- | --- | --- | --- | --- |
-| `camera` | string | 否 | `"rear"` | 启动相机时使用的摄像头。默认使用后置摄像头，只有前置摄像头的设备则使用前置摄像头。 可选值为 `rear`, `front`。 |
+| `camera` | string | 否 | `"rear"` | 默认启动的摄像头。省略时使用后置摄像头；仅配备前置摄像头的设备则使用前置摄像头。 可选值为 `rear`, `front`。 |
+| `allowsEditing` (Python `allows_editing`) | boolean | 否 | `false` | 拍摄后显示系统裁剪/移动编辑器，并保存编辑后的结果。 |
 
 **返回值**
 
-`string 或 null`: 照片的路径。用户取消时返回 null。
+`string 或 null`: 照片路径；如果用户取消，则返回 null。
 
 **错误**
 
@@ -523,6 +551,58 @@ cove call media.camera.recordVideo '{"maxDuration":30}' | jq -r .
 
 ## media.scan
 
+<a id="media.scan.isAvailable"></a>
+
+### media.scan.isAvailable
+
+此设备当前是否支持并可使用实时相机扫描（条形码和实况文本）。
+
+**用法**
+
+```python
+cove.media.scan.is_available()
+```
+
+```js
+await media.scan.isAvailable()
+```
+
+```sh
+cove call media.scan.isAvailable
+```
+
+**参数**
+
+无参数。
+
+**返回值**
+
+`boolean`
+
+**错误**
+
+任何调用也可能报 `capability-unavailable`、`busy`、`timeout`、`cancelled` 或 `native-error`。[错误](../concepts.md#errors)
+
+**可用场景**
+
+任何位置：Python、Cove Node、终端、“快捷指令”、小组件按钮与刷新脚本、链接。 超过 30 秒会报 `timeout`。
+
+**引入版本**: Cove 2.60
+
+**示例**
+
+```python
+print(cove.media.scan.is_available())
+```
+
+```js
+console.log(await media.scan.isAvailable());
+```
+
+```sh
+cove call media.scan.isAvailable
+```
+
 <a id="media.scan.text"></a>
 
 ### media.scan.text
@@ -581,6 +661,66 @@ const { text } = await media.scan.text({ path: 'receipt.jpg' });
 
 ```sh
 cove call media.scan.text '{"path":"receipt.jpg"}' | jq -r .text
+```
+
+<a id="media.scan.liveText"></a>
+
+### media.scan.liveText
+
+打开实时相机文本扫描器（VisionKit 实况文本）。轻点高亮的文本块或按下“完成”即可返回识别出的文本。
+
+**用法**
+
+```python
+cove.media.scan.live_text(languages=None)
+```
+
+```js
+await media.scan.liveText({ languages? })
+```
+
+```sh
+cove call media.scan.liveText ['{…}']
+```
+
+**参数**
+
+| 参数 | 类型 | 必填 | 默认值 | 说明 |
+| --- | --- | --- | --- | --- |
+| `languages` | array | 否 |  | 可选的优先识别 BCP-47 语言代码列表，例如 ["en-US", "zh-Hans"]。 |
+
+**返回值**
+
+`string 或 null`: 识别出的文本；如果用户取消，则返回 null。
+
+**错误**
+
+- `invalid-input`: 参数缺失、类型错误或值超出允许范围。
+- `permission-denied`: 用户未授予相机权限，可在“设置”›“App”›“Cove”中更改。
+- `needs-foreground`: Cove 未在前台，例如通过小组件按钮或在后台运行的快捷指令调用时。
+
+任何调用也可能报 `capability-unavailable`、`busy`、`timeout`、`cancelled` 或 `native-error`。[错误](../concepts.md#errors)
+
+**可用场景**
+
+会在屏幕上显示内容，因此 Cove 必须处于打开状态：使用 Cove 期间，可在 Cove Node、Python 和终端中调用。无法通过小组件按钮、小组件刷新脚本或在后台运行的“快捷指令”调用。 首次调用会请求相机权限，请先在 Cove 打开时调用一次。 终端中的程序（`cove call`、Python 及其他 Linux 程序）需要在 Cove 中进行一次“允许”授权；Cove Node 则不需要。 超过 600 秒会报 `timeout`。
+
+**引入版本**: Cove 2.60
+
+**示例**
+
+```python
+text = cove.media.scan.live_text(languages=["en-US", "zh-Hans"])
+if text:
+    print(text)
+```
+
+```js
+const text = await media.scan.liveText({ languages: ['en-US', 'zh-Hans'] });
+```
+
+```sh
+cove call media.scan.liveText | jq -r .
 ```
 
 <a id="media.scan.barcodeInImage"></a>
@@ -706,32 +846,35 @@ cove call media.scan.barcode | jq -r .value
 
 ### media.scan.document
 
-打开系统文稿扫描器，将扫描的每一页以 JPEG 格式保存到 ~/Cove SDK/Scans。
+打开系统文稿扫描仪；扫描的每一页都会以 JPEG 格式保存到 ~/Cove SDK/Scans。
 
 **用法**
 
 ```python
-cove.media.scan.document()
+cove.media.scan.document(max_pages=None)
 ```
 
 ```js
-await media.scan.document()
+await media.scan.document({ maxPages? })
 ```
 
 ```sh
-cove call media.scan.document
+cove call media.scan.document ['{…}']
 ```
 
 **参数**
 
-无参数。
+| 参数 | 类型 | 必填 | 默认值 | 说明 |
+| --- | --- | --- | --- | --- |
+| `maxPages` (Python `max_pages`) | number | 否 |  | 最多保留并返回的扫描页数（1 到 200）。 |
 
 **返回值**
 
-`array 或 null`: 按页序排列的图像路径。用户取消时返回 null。
+`array 或 null`: 按顺序排列的页面图片路径；如果用户取消，则返回 null。
 
 **错误**
 
+- `invalid-input`: 参数缺失、类型错误或值超出允许范围。
 - `permission-denied`: 用户未授予相机权限，可在“设置”›“App”›“Cove”中更改。
 - `needs-foreground`: Cove 未在前台，例如通过小组件按钮或在后台运行的快捷指令调用时。
 
@@ -975,6 +1118,114 @@ console.log(await media.speech.getLanguages());
 cove call media.speech.getLanguages | jq -r '.[]'
 ```
 
+<a id="media.speech.getDownloadedLanguages"></a>
+
+### media.speech.getDownloadedLanguages
+
+列出此设备上已就绪的端侧离线语音识别模型对应的语言代码。
+
+**用法**
+
+```python
+cove.media.speech.get_downloaded_languages()
+```
+
+```js
+await media.speech.getDownloadedLanguages()
+```
+
+```sh
+cove call media.speech.getDownloadedLanguages
+```
+
+**参数**
+
+无参数。
+
+**返回值**
+
+`array`: 已就绪可用于离线识别的 BCP-47 语言代码（已排序）。
+
+**错误**
+
+任何调用也可能报 `capability-unavailable`、`busy`、`timeout`、`cancelled` 或 `native-error`。[错误](../concepts.md#errors)
+
+**可用场景**
+
+任何位置：Python、Cove Node、终端、“快捷指令”、小组件按钮与刷新脚本、链接。 超过 30 秒会报 `timeout`。
+
+**引入版本**: Cove 2.60
+
+**示例**
+
+```python
+print(cove.media.speech.get_downloaded_languages())
+```
+
+```js
+console.log(await media.speech.getDownloadedLanguages());
+```
+
+```sh
+cove call media.speech.getDownloadedLanguages | jq -r '.[]'
+```
+
+<a id="media.speech.prepareLanguage"></a>
+
+### media.speech.prepareLanguage
+
+在支持的设备上检查并下载指定语言的端侧语音识别模型（iOS 26+ 使用 AssetInventory）。
+
+**用法**
+
+```python
+cove.media.speech.prepare_language(language=…)
+```
+
+```js
+await media.speech.prepareLanguage({ language })
+```
+
+```sh
+cove call media.speech.prepareLanguage '{"language": …}'
+```
+
+**参数**
+
+| 参数 | 类型 | 必填 | 默认值 | 说明 |
+| --- | --- | --- | --- | --- |
+| `language` | string | 是 |  | 要准备的 BCP-47 语言代码，例如 en-US 或 zh-Hans。 |
+
+**返回值**
+
+`boolean`: 当端侧模型已就绪可用于离线识别时返回 true。
+
+**错误**
+
+- `invalid-input`: 参数缺失、类型错误或值超出允许范围。
+
+任何调用也可能报 `capability-unavailable`、`busy`、`timeout`、`cancelled` 或 `native-error`。[错误](../concepts.md#errors)
+
+**可用场景**
+
+任何位置：Python、Cove Node、终端、“快捷指令”、小组件按钮与刷新脚本、链接。 超过 300 秒会报 `timeout`。
+
+**引入版本**: Cove 2.60
+
+**示例**
+
+```python
+ready = cove.media.speech.prepare_language(language="en-US")
+```
+
+```js
+const ready = await media.speech.prepareLanguage({ language: 'en-US' });
+```
+
+```sh
+cove call media.speech.prepareLanguage '{"language":"en-US"}'
+```
+
 <a id="media.speech.transcribe"></a>
 
 ### media.speech.transcribe
@@ -1094,6 +1345,188 @@ const text = await media.speech.listen({ duration: 5 });
 
 ```sh
 cove call media.speech.listen '{"duration":5}' | jq -r .
+```
+
+## media.speech.session
+
+<a id="media.speech.session.start"></a>
+
+### media.speech.session.start
+
+启动流式麦克风听写会话；使用 media.speech.session.next 轮询临时和最终转写结果，使用 media.speech.session.stop 结束会话。
+
+**用法**
+
+```python
+cove.media.speech.session.start(language=None, partial_results=True, on_device=False, capture_audio=False)
+```
+
+```js
+await media.speech.session.start({ language?, partialResults?, onDevice?, captureAudio? })
+```
+
+```sh
+cove call media.speech.session.start ['{…}']
+```
+
+**参数**
+
+| 参数 | 类型 | 必填 | 默认值 | 说明 |
+| --- | --- | --- | --- | --- |
+| `language` | string | 否 |  | BCP-47 语言代码，例如 en-US。默认使用系统语言。 |
+| `partialResults` (Python `partial_results`) | boolean | 否 | `true` | 说话时实时输出临时的部分识别结果。 |
+| `onDevice` (Python `on_device`) | boolean | 否 | `false` | 仅允许使用端侧离线识别。 |
+| `captureAudio` (Python `capture_audio`) | boolean | 否 | `false` | 同时将麦克风音频录制为 .m4a 文件，停止会话时通过 audioPath 返回路径。 |
+
+**返回值**
+
+`object`: 供 media.speech.session.next 和 media.speech.session.stop 使用的 { id }。
+
+**错误**
+
+- `invalid-input`: 参数缺失、类型错误或值超出允许范围。
+- `permission-denied`: 用户未授予麦克风权限，可在“设置”›“App”›“Cove”中更改。
+- `needs-foreground`: Cove 未在前台，例如通过小组件按钮或在后台运行的快捷指令调用时。
+
+任何调用也可能报 `capability-unavailable`、`busy`、`timeout`、`cancelled` 或 `native-error`。[错误](../concepts.md#errors)
+
+**可用场景**
+
+只能在 Cove 位于前台时使用。小组件按钮、小组件刷新脚本和后台快捷指令无法调用。 首次调用会请求麦克风权限，请先在 Cove 打开时调用一次。 终端中的程序（`cove call`、Python 及其他 Linux 程序）需要在 Cove 中进行一次“允许”授权；Cove Node 则不需要。 超过 30 秒会报 `timeout`。
+
+**引入版本**: Cove 2.60
+
+**示例**
+
+```python
+s = cove.media.speech.session.start(capture_audio=True)
+events = cove.media.speech.session.next(id=s["id"], timeout=5)
+final = cove.media.speech.session.stop(id=s["id"])
+```
+
+```js
+const { id } = await media.speech.session.start({ captureAudio: true });
+const events = await media.speech.session.next({ id, timeout: 5 });
+const final = await media.speech.session.stop({ id });
+```
+
+```sh
+cove call media.speech.session.start '{"partialResults":true}'
+```
+
+<a id="media.speech.session.next"></a>
+
+### media.speech.session.next
+
+等待并返回当前语音会话中排队的流式转写事件。
+
+**用法**
+
+```python
+cove.media.speech.session.next(id=…, timeout=30)
+```
+
+```js
+await media.speech.session.next({ id, timeout? })
+```
+
+```sh
+cove call media.speech.session.next '{"id": …}'
+```
+
+**参数**
+
+| 参数 | 类型 | 必填 | 默认值 | 说明 |
+| --- | --- | --- | --- | --- |
+| `id` | string | 是 |  | 由 media.speech.session.start 返回的会话 id。 |
+| `timeout` | number | 否 | `30` | 等待新事件的最长秒数（最长 290）。 |
+
+**返回值**
+
+`array`: { text, isFinal } 事件列表；超时或识别结束后返回空列表。
+
+**错误**
+
+- `invalid-input`: 参数缺失、类型错误或值超出允许范围。
+
+任何调用也可能报 `capability-unavailable`、`busy`、`timeout`、`cancelled` 或 `native-error`。[错误](../concepts.md#errors)
+
+**可用场景**
+
+任何位置：Python、Cove Node、终端、“快捷指令”、小组件按钮与刷新脚本、链接。 超过 300 秒会报 `timeout`。
+
+**引入版本**: Cove 2.60
+
+**示例**
+
+```python
+for ev in cove.media.speech.session.next(id=s["id"], timeout=5):
+    print(ev["text"], ev["isFinal"])
+```
+
+```js
+const events = await media.speech.session.next({ id, timeout: 5 });
+```
+
+```sh
+cove call media.speech.session.next '{"id":"sp-12345678","timeout":5}'
+```
+
+<a id="media.speech.session.stop"></a>
+
+### media.speech.session.stop
+
+停止流式语音会话，完成识别，并返回最终转写文本（如果启用了 captureAudio，还会返回 audioPath）。
+
+**用法**
+
+```python
+cove.media.speech.session.stop(id=…)
+```
+
+```js
+await media.speech.session.stop({ id })
+```
+
+```sh
+cove call media.speech.session.stop '{"id": …}'
+```
+
+**参数**
+
+| 参数 | 类型 | 必填 | 默认值 | 说明 |
+| --- | --- | --- | --- | --- |
+| `id` | string | 是 |  | 由 media.speech.session.start 返回的会话 id。 |
+
+**返回值**
+
+`object`: { text, audioPath }，当 captureAudio 为 true 时 audioPath 为录制的 .m4a 路径，否则为 null。
+
+**错误**
+
+- `invalid-input`: 参数缺失、类型错误或值超出允许范围。
+
+任何调用也可能报 `capability-unavailable`、`busy`、`timeout`、`cancelled` 或 `native-error`。[错误](../concepts.md#errors)
+
+**可用场景**
+
+任何位置：Python、Cove Node、终端、“快捷指令”、小组件按钮与刷新脚本、链接。 超过 30 秒会报 `timeout`。
+
+**引入版本**: Cove 2.60
+
+**示例**
+
+```python
+res = cove.media.speech.session.stop(id=s["id"])
+print(res["text"], res["audioPath"])
+```
+
+```js
+const { text, audioPath } = await media.speech.session.stop({ id });
+```
+
+```sh
+cove call media.speech.session.stop '{"id":"sp-12345678"}'
 ```
 
 ## media.tts
@@ -1600,11 +2033,123 @@ await media.player.seek({ seconds: 30 });
 cove call media.player.seek '{"seconds":30}'
 ```
 
+<a id="media.player.setRate"></a>
+
+### media.player.setRate
+
+立即设置播放倍速（0.25x 到 4.0x），并为后续播放/恢复调用保留该设置。
+
+**用法**
+
+```python
+cove.media.player.set_rate(rate=…)
+```
+
+```js
+await media.player.setRate({ rate })
+```
+
+```sh
+cove call media.player.setRate '{"rate": …}'
+```
+
+**参数**
+
+| 参数 | 类型 | 必填 | 默认值 | 说明 |
+| --- | --- | --- | --- | --- |
+| `rate` | number | 是 |  | 0.25 到 4.0 之间的播放倍速（1.0 为正常速度）。 |
+
+**返回值**
+
+无返回内容（null）。
+
+**错误**
+
+- `invalid-input`: 参数缺失、类型错误或值超出允许范围。
+
+任何调用也可能报 `capability-unavailable`、`busy`、`timeout`、`cancelled` 或 `native-error`。[错误](../concepts.md#errors)
+
+**可用场景**
+
+任何位置：Python、Cove Node、终端、“快捷指令”、小组件按钮与刷新脚本、链接。 超过 30 秒会报 `timeout`。
+
+**引入版本**: Cove 2.60
+
+**示例**
+
+```python
+cove.media.player.set_rate(rate=1.5)
+```
+
+```js
+await media.player.setRate({ rate: 1.5 });
+```
+
+```sh
+cove call media.player.setRate '{"rate":1.5}'
+```
+
+<a id="media.player.setVolume"></a>
+
+### media.player.setVolume
+
+在不重新开始播放音轨的情况下动态调整播放音量。
+
+**用法**
+
+```python
+cove.media.player.set_volume(volume=…)
+```
+
+```js
+await media.player.setVolume({ volume })
+```
+
+```sh
+cove call media.player.setVolume '{"volume": …}'
+```
+
+**参数**
+
+| 参数 | 类型 | 必填 | 默认值 | 说明 |
+| --- | --- | --- | --- | --- |
+| `volume` | number | 是 |  | 0 到 1 之间的音量。 |
+
+**返回值**
+
+无返回内容（null）。
+
+**错误**
+
+- `invalid-input`: 参数缺失、类型错误或值超出允许范围。
+
+任何调用也可能报 `capability-unavailable`、`busy`、`timeout`、`cancelled` 或 `native-error`。[错误](../concepts.md#errors)
+
+**可用场景**
+
+任何位置：Python、Cove Node、终端、“快捷指令”、小组件按钮与刷新脚本、链接。 超过 30 秒会报 `timeout`。
+
+**引入版本**: Cove 2.60
+
+**示例**
+
+```python
+cove.media.player.set_volume(volume=0.5)
+```
+
+```js
+await media.player.setVolume({ volume: 0.5 });
+```
+
+```sh
+cove call media.player.setVolume '{"volume":0.5}'
+```
+
 <a id="media.player.getState"></a>
 
 ### media.player.getState
 
-获取播放器的当前状态。
+获取播放器当前的播放状态。
 
 **用法**
 
@@ -1626,7 +2171,7 @@ cove call media.player.getState
 
 **返回值**
 
-`object`: {playing, currentTime, duration, volume, loop, source}。时间以秒计。直播流或未载入内容时，duration 为 null。source 为播放内容的文件路径或网址，停止后为 null。
+`object`: {playing, currentTime, duration, volume, rate, loop, source}：时间单位为秒，直播流或未加载媒体时 duration 为 null，source 为正在播放的路径或地址（停止时为 null）。
 
 **错误**
 
@@ -1642,15 +2187,950 @@ cove call media.player.getState
 
 ```python
 state = cove.media.player.get_state()
-print(state["currentTime"], "/", state["duration"])
+print(state["currentTime"], "/", state["duration"], "@", state["rate"])
 ```
 
 ```js
-const { playing, currentTime } = await media.player.getState();
+const { playing, currentTime, rate } = await media.player.getState();
 ```
 
 ```sh
 cove call media.player.getState
+```
+
+## media.nowPlaying
+
+<a id="media.nowPlaying.set"></a>
+
+### media.nowPlaying.set
+
+更新锁定屏幕和控制中心“正在播放”卡片的元数据和封面。
+
+**用法**
+
+```python
+cove.media.now_playing.set(title=None, artist=None, album_title=None, artwork_path=None, artwork_base64=None, duration=None, elapsed_time=None, rate=None)
+```
+
+```js
+await media.nowPlaying.set({ title?, artist?, albumTitle?, artworkPath?, artworkBase64?, duration?, elapsedTime?, rate? })
+```
+
+```sh
+cove call media.nowPlaying.set ['{…}']
+```
+
+**参数**
+
+| 参数 | 类型 | 必填 | 默认值 | 说明 |
+| --- | --- | --- | --- | --- |
+| `title` | string | 否 |  | 曲目标题。 |
+| `artist` | string | 否 |  | 艺人名称。 |
+| `albumTitle` (Python `album_title`) | string | 否 |  | 专辑名称。 |
+| `artworkPath` (Python `artwork_path`) | 路径 | 否 |  | 专辑封面的本地图片文件路径（artworkPath 与 artworkBase64 仅传其一）。 |
+| `artworkBase64` (Python `artwork_base64`) | string | 否 |  | Base64 编码的专辑封面图片。 |
+| `duration` | number | 否 |  | 曲目总时长（秒）。 |
+| `elapsedTime` (Python `elapsed_time`) | number | 否 |  | 当前播放位置（秒）。 |
+| `rate` | number | 否 |  | 当前播放速率（播放时为 1，暂停时为 0）。 |
+
+文件路径可以是绝对路径，也可以相对于程序所在文件夹。
+
+**返回值**
+
+无返回内容（null）。
+
+**错误**
+
+- `invalid-input`: 参数缺失、类型错误或值超出允许范围。
+- `needs-foreground`: Cove 未在前台，例如通过小组件按钮或在后台运行的快捷指令调用时。
+
+任何调用也可能报 `capability-unavailable`、`busy`、`timeout`、`cancelled` 或 `native-error`。[错误](../concepts.md#errors)
+
+**可用场景**
+
+只能在 Cove 位于前台时使用。小组件按钮、小组件刷新脚本和后台快捷指令无法调用。 超过 30 秒会报 `timeout`。
+
+**引入版本**: Cove 2.60
+
+**示例**
+
+```python
+cove.media.now_playing.set(title="Midnight Rain", artist="Cove FM", duration=180, elapsed_time=12, rate=1)
+```
+
+```js
+await media.nowPlaying.set({ title: 'Midnight Rain', artist: 'Cove FM', duration: 180, elapsedTime: 12, rate: 1 });
+```
+
+```sh
+cove call media.nowPlaying.set '{"title":"Midnight Rain","artist":"Cove FM","rate":1}'
+```
+
+<a id="media.nowPlaying.get"></a>
+
+### media.nowPlaying.get
+
+读取当前锁定屏幕/控制中心“正在播放”的元数据摘要。
+
+**用法**
+
+```python
+cove.media.now_playing.get()
+```
+
+```js
+await media.nowPlaying.get()
+```
+
+```sh
+cove call media.nowPlaying.get
+```
+
+**参数**
+
+无参数。
+
+**返回值**
+
+`object`: { title?, artist?, albumTitle?, duration?, elapsedTime?, rate?, hasArtwork }。
+
+**错误**
+
+任何调用也可能报 `capability-unavailable`、`busy`、`timeout`、`cancelled` 或 `native-error`。[错误](../concepts.md#errors)
+
+**可用场景**
+
+任何位置：Python、Cove Node、终端、“快捷指令”、小组件按钮与刷新脚本、链接。 超过 30 秒会报 `timeout`。
+
+**引入版本**: Cove 2.60
+
+**示例**
+
+```python
+print(cove.media.now_playing.get())
+```
+
+```js
+console.log(await media.nowPlaying.get());
+```
+
+```sh
+cove call media.nowPlaying.get
+```
+
+<a id="media.nowPlaying.clear"></a>
+
+### media.nowPlaying.clear
+
+清除锁定屏幕和控制中心的“正在播放”元数据。
+
+**用法**
+
+```python
+cove.media.now_playing.clear()
+```
+
+```js
+await media.nowPlaying.clear()
+```
+
+```sh
+cove call media.nowPlaying.clear
+```
+
+**参数**
+
+无参数。
+
+**返回值**
+
+无返回内容（null）。
+
+**错误**
+
+任何调用也可能报 `capability-unavailable`、`busy`、`timeout`、`cancelled` 或 `native-error`。[错误](../concepts.md#errors)
+
+**可用场景**
+
+任何位置：Python、Cove Node、终端、“快捷指令”、小组件按钮与刷新脚本、链接。 超过 30 秒会报 `timeout`。
+
+**引入版本**: Cove 2.60
+
+**示例**
+
+```python
+cove.media.now_playing.clear()
+```
+
+```js
+await media.nowPlaying.clear();
+```
+
+```sh
+cove call media.nowPlaying.clear
+```
+
+<a id="media.nowPlaying.enableRemoteCommands"></a>
+
+### media.nowPlaying.enableRemoteCommands
+
+注册锁定屏幕、控制中心和耳机的远程控制命令，并将触发的事件排队供 media.nowPlaying.waitCommand 读取。
+
+**用法**
+
+```python
+cove.media.now_playing.enable_remote_commands(commands=None)
+```
+
+```js
+await media.nowPlaying.enableRemoteCommands({ commands? })
+```
+
+```sh
+cove call media.nowPlaying.enableRemoteCommands ['{…}']
+```
+
+**参数**
+
+| 参数 | 类型 | 必填 | 默认值 | 说明 |
+| --- | --- | --- | --- | --- |
+| `commands` | array | 否 |  | 以下内容的子集：play、pause、togglePlayPause、nextTrack、previousTrack、changePlaybackPosition、skipForward、skipBackward。 |
+
+**返回值**
+
+无返回内容（null）。
+
+**错误**
+
+- `invalid-input`: 参数缺失、类型错误或值超出允许范围。
+
+任何调用也可能报 `capability-unavailable`、`busy`、`timeout`、`cancelled` 或 `native-error`。[错误](../concepts.md#errors)
+
+**可用场景**
+
+任何位置：Python、Cove Node、终端、“快捷指令”、小组件按钮与刷新脚本、链接。 超过 30 秒会报 `timeout`。
+
+**引入版本**: Cove 2.60
+
+**示例**
+
+```python
+cove.media.now_playing.enable_remote_commands(commands=["play", "pause", "nextTrack", "previousTrack"])
+```
+
+```js
+await media.nowPlaying.enableRemoteCommands({ commands: ['play', 'pause', 'nextTrack', 'previousTrack'] });
+```
+
+```sh
+cove call media.nowPlaying.enableRemoteCommands '{"commands":["play","pause"]}'
+```
+
+<a id="media.nowPlaying.disableRemoteCommands"></a>
+
+### media.nowPlaying.disableRemoteCommands
+
+取消注册所有远程控制命令，并清除所有已排队的命令事件。
+
+**用法**
+
+```python
+cove.media.now_playing.disable_remote_commands()
+```
+
+```js
+await media.nowPlaying.disableRemoteCommands()
+```
+
+```sh
+cove call media.nowPlaying.disableRemoteCommands
+```
+
+**参数**
+
+无参数。
+
+**返回值**
+
+无返回内容（null）。
+
+**错误**
+
+任何调用也可能报 `capability-unavailable`、`busy`、`timeout`、`cancelled` 或 `native-error`。[错误](../concepts.md#errors)
+
+**可用场景**
+
+任何位置：Python、Cove Node、终端、“快捷指令”、小组件按钮与刷新脚本、链接。 超过 30 秒会报 `timeout`。
+
+**引入版本**: Cove 2.60
+
+**示例**
+
+```python
+cove.media.now_playing.disable_remote_commands()
+```
+
+```js
+await media.nowPlaying.disableRemoteCommands();
+```
+
+```sh
+cove call media.nowPlaying.disableRemoteCommands
+```
+
+<a id="media.nowPlaying.waitCommand"></a>
+
+### media.nowPlaying.waitCommand
+
+等待来自锁定屏幕、控制中心或耳机的下一个远程控制命令。
+
+**用法**
+
+```python
+cove.media.now_playing.wait_command(timeout=30)
+```
+
+```js
+await media.nowPlaying.waitCommand({ timeout? })
+```
+
+```sh
+cove call media.nowPlaying.waitCommand ['{…}']
+```
+
+**参数**
+
+| 参数 | 类型 | 必填 | 默认值 | 说明 |
+| --- | --- | --- | --- | --- |
+| `timeout` | number | 否 | `30` | 最长等待秒数（最长 290）。 |
+
+**返回值**
+
+`object 或 null`: { command, positionTime?, interval? }；超时或命令被禁用时返回 null。
+
+**错误**
+
+- `invalid-input`: 参数缺失、类型错误或值超出允许范围。
+
+任何调用也可能报 `capability-unavailable`、`busy`、`timeout`、`cancelled` 或 `native-error`。[错误](../concepts.md#errors)
+
+**可用场景**
+
+任何位置：Python、Cove Node、终端、“快捷指令”、小组件按钮与刷新脚本、链接。 超过 300 秒会报 `timeout`。
+
+**引入版本**: Cove 2.60
+
+**示例**
+
+```python
+cmd = cove.media.now_playing.wait_command(timeout=15)
+if cmd:
+    print(cmd["command"])
+```
+
+```js
+const cmd = await media.nowPlaying.waitCommand({ timeout: 15 });
+```
+
+```sh
+cove call media.nowPlaying.waitCommand '{"timeout":15}'
+```
+
+## media.sticker
+
+<a id="media.sticker.isAvailable"></a>
+
+### media.sticker.isAvailable
+
+此系统版本是否支持 Apple Vision 前景主体贴纸提取。
+
+**用法**
+
+```python
+cove.media.sticker.is_available()
+```
+
+```js
+await media.sticker.isAvailable()
+```
+
+```sh
+cove call media.sticker.isAvailable
+```
+
+**参数**
+
+无参数。
+
+**返回值**
+
+`boolean`
+
+**错误**
+
+任何调用也可能报 `capability-unavailable`、`busy`、`timeout`、`cancelled` 或 `native-error`。[错误](../concepts.md#errors)
+
+**可用场景**
+
+任何位置：Python、Cove Node、终端、“快捷指令”、小组件按钮与刷新脚本、链接。 超过 30 秒会报 `timeout`。
+
+**引入版本**: Cove 2.60
+
+**示例**
+
+```python
+print(cove.media.sticker.is_available())
+```
+
+```js
+console.log(await media.sticker.isAvailable());
+```
+
+```sh
+cove call media.sticker.isAvailable
+```
+
+<a id="media.sticker.extract"></a>
+
+### media.sticker.extract
+
+从图片中提取前景主体，生成透明 PNG 和带模切描边的贴纸 PNG 并保存到 ~/Cove SDK/Stickers。
+
+**用法**
+
+```python
+cove.media.sticker.extract(path=None, base64=None, stroke_width=None, stroke_color="#ffffff")
+```
+
+```js
+await media.sticker.extract({ path?, base64?, strokeWidth?, strokeColor? })
+```
+
+```sh
+cove call media.sticker.extract ['{…}']
+```
+
+**参数**
+
+| 参数 | 类型 | 必填 | 默认值 | 说明 |
+| --- | --- | --- | --- | --- |
+| `path` | 路径 | 否 |  | 本地图片文件路径。请提供 path 或 base64 中的一个。 |
+| `base64` | string | 否 |  | Base64 编码的图片字节数据。请提供 path 或 base64 中的一个。 |
+| `strokeWidth` (Python `stroke_width`) | number | 否 |  | 模切描边宽度（像素，0 到 200；0 表示禁用描边）。默认根据主体大小自动确定。 |
+| `strokeColor` (Python `stroke_color`) | string | 否 | `"#ffffff"` | 描边的十六进制颜色值，例如 #ffffff。 |
+
+文件路径可以是绝对路径，也可以相对于程序所在文件夹。
+
+**返回值**
+
+`object 或 null`: { path, subjectPath, width, height, imageWidth, imageHeight, subjectBounds, stickerBounds }；未找到前景主体时返回 null。
+
+**错误**
+
+- `invalid-input`: 参数缺失、类型错误或值超出允许范围。
+
+任何调用也可能报 `capability-unavailable`、`busy`、`timeout`、`cancelled` 或 `native-error`。[错误](../concepts.md#errors)
+
+**可用场景**
+
+任何位置：Python、Cove Node、终端、“快捷指令”、小组件按钮与刷新脚本、链接。 超过 120 秒会报 `timeout`。
+
+**引入版本**: Cove 2.60
+
+**示例**
+
+```python
+sticker = cove.media.sticker.extract(path="cat.jpg", stroke_color="#ffffff")
+if sticker:
+    print(sticker["path"], sticker["subjectPath"])
+```
+
+```js
+const sticker = await media.sticker.extract({ path: 'cat.jpg', strokeColor: '#ffffff' });
+```
+
+```sh
+cove call media.sticker.extract '{"path":"cat.jpg"}'
+```
+
+<a id="media.sticker.create"></a>
+
+### media.sticker.create
+
+交互式贴纸制作器：未提供输入时会选择或拍摄照片，提取前景主体，并显示原生预览确认面板。
+
+**用法**
+
+```python
+cove.media.sticker.create(path=None, base64=None, stroke_width=None, stroke_color="#ffffff")
+```
+
+```js
+await media.sticker.create({ path?, base64?, strokeWidth?, strokeColor? })
+```
+
+```sh
+cove call media.sticker.create ['{…}']
+```
+
+**参数**
+
+| 参数 | 类型 | 必填 | 默认值 | 说明 |
+| --- | --- | --- | --- | --- |
+| `path` | 路径 | 否 |  | 可选的本地图片路径；省略时打开照片图库或相机。 |
+| `base64` | string | 否 |  | 可选的 Base64 编码图片。 |
+| `strokeWidth` (Python `stroke_width`) | number | 否 |  | 模切描边宽度（像素，0 到 200）。 |
+| `strokeColor` (Python `stroke_color`) | string | 否 | `"#ffffff"` | 描边的十六进制颜色值，例如 #ffffff。 |
+
+文件路径可以是绝对路径，也可以相对于程序所在文件夹。
+
+**返回值**
+
+`object 或 null`: 与 media.sticker.extract 相同的对象；取消或未找到主体时返回 null。
+
+**错误**
+
+- `invalid-input`: 参数缺失、类型错误或值超出允许范围。
+- `needs-foreground`: Cove 未在前台，例如通过小组件按钮或在后台运行的快捷指令调用时。
+
+任何调用也可能报 `capability-unavailable`、`busy`、`timeout`、`cancelled` 或 `native-error`。[错误](../concepts.md#errors)
+
+**可用场景**
+
+会在屏幕上显示内容，因此 Cove 必须处于打开状态：使用 Cove 期间，可在 Cove Node、Python 和终端中调用。无法通过小组件按钮、小组件刷新脚本或在后台运行的“快捷指令”调用。 超过 600 秒会报 `timeout`。
+
+**引入版本**: Cove 2.60
+
+**示例**
+
+```python
+sticker = cove.media.sticker.create()
+if sticker:
+    print(sticker["path"])
+```
+
+```js
+const sticker = await media.sticker.create();
+```
+
+```sh
+cove call media.sticker.create
+```
+
+## media.screenshot
+
+<a id="media.screenshot.capture"></a>
+
+### media.screenshot.capture
+
+将 Cove 当前活动屏幕窗口截取为 PNG 并保存到 ~/Cove SDK/Screenshots，可选择打开系统共享表单。
+
+**用法**
+
+```python
+cove.media.screenshot.capture(share=False)
+```
+
+```js
+await media.screenshot.capture({ share? })
+```
+
+```sh
+cove call media.screenshot.capture ['{…}']
+```
+
+**参数**
+
+| 参数 | 类型 | 必填 | 默认值 | 说明 |
+| --- | --- | --- | --- | --- |
+| `share` | boolean | 否 | `false` | 同时为截取的 PNG 打开 iOS 共享表单。 |
+
+**返回值**
+
+`object`: { path, width, height }，尺寸单位为像素。
+
+**错误**
+
+- `invalid-input`: 参数缺失、类型错误或值超出允许范围。
+- `needs-foreground`: Cove 未在前台，例如通过小组件按钮或在后台运行的快捷指令调用时。
+
+任何调用也可能报 `capability-unavailable`、`busy`、`timeout`、`cancelled` 或 `native-error`。[错误](../concepts.md#errors)
+
+**可用场景**
+
+只能在 Cove 位于前台时使用。小组件按钮、小组件刷新脚本和后台快捷指令无法调用。 超过 30 秒会报 `timeout`。
+
+**引入版本**: Cove 2.60
+
+**示例**
+
+```python
+shot = cove.media.screenshot.capture()
+print(shot["path"], shot["width"], shot["height"])
+```
+
+```js
+const shot = await media.screenshot.capture({ share: false });
+```
+
+```sh
+cove call media.screenshot.capture
+```
+
+## media.ar
+
+<a id="media.ar.isSupported"></a>
+
+### media.ar.isSupported
+
+此设备是否支持 ARKit 世界跟踪和 AR 快速查看。
+
+**用法**
+
+```python
+cove.media.ar.is_supported()
+```
+
+```js
+await media.ar.isSupported()
+```
+
+```sh
+cove call media.ar.isSupported
+```
+
+**参数**
+
+无参数。
+
+**返回值**
+
+`boolean`
+
+**错误**
+
+任何调用也可能报 `capability-unavailable`、`busy`、`timeout`、`cancelled` 或 `native-error`。[错误](../concepts.md#errors)
+
+**可用场景**
+
+任何位置：Python、Cove Node、终端、“快捷指令”、小组件按钮与刷新脚本、链接。 超过 30 秒会报 `timeout`。
+
+**引入版本**: Cove 2.60
+
+**示例**
+
+```python
+print(cove.media.ar.is_supported())
+```
+
+```js
+console.log(await media.ar.isSupported());
+```
+
+```sh
+cove call media.ar.isSupported
+```
+
+<a id="media.ar.preview"></a>
+
+### media.ar.preview
+
+在 Apple 原生 AR 快速查看器中全屏打开本地或远程 .usdz 3D 模型。
+
+**用法**
+
+```python
+cove.media.ar.preview(path=None, url=None)
+```
+
+```js
+await media.ar.preview({ path?, url? })
+```
+
+```sh
+cove call media.ar.preview ['{…}']
+```
+
+**参数**
+
+| 参数 | 类型 | 必填 | 默认值 | 说明 |
+| --- | --- | --- | --- | --- |
+| `path` | 路径 | 否 |  | 本地 .usdz 文件路径。请提供 path 或 url 中的一个。 |
+| `url` | string | 否 |  | 远程 http 或 https .usdz URL（显示前会先下载到临时文件）。 |
+
+文件路径可以是绝对路径，也可以相对于程序所在文件夹。
+
+**返回值**
+
+无返回内容（null）。
+
+**错误**
+
+- `invalid-input`: 参数缺失、类型错误或值超出允许范围。
+- `needs-foreground`: Cove 未在前台，例如通过小组件按钮或在后台运行的快捷指令调用时。
+
+任何调用也可能报 `capability-unavailable`、`busy`、`timeout`、`cancelled` 或 `native-error`。[错误](../concepts.md#errors)
+
+**可用场景**
+
+会在屏幕上显示内容，因此 Cove 必须处于打开状态：使用 Cove 期间，可在 Cove Node、Python 和终端中调用。无法通过小组件按钮、小组件刷新脚本或在后台运行的“快捷指令”调用。 超过 600 秒会报 `timeout`。
+
+**引入版本**: Cove 2.60
+
+**示例**
+
+```python
+cove.media.ar.preview(path="robot.usdz")
+```
+
+```js
+await media.ar.preview({ url: 'https://example.com/robot.usdz' });
+```
+
+```sh
+cove call media.ar.preview '{"path":"robot.usdz"}'
+```
+
+## media.arWorld
+
+<a id="media.arWorld.start"></a>
+
+### media.arWorld.start
+
+启动 ARKit 6DoF 世界跟踪会话，支持平面检测以及可选的人物遮挡/屏幕预览。
+
+**用法**
+
+```python
+cove.media.ar_world.start(planes=None, fps=30, occlusion="none", preview=False)
+```
+
+```js
+await media.arWorld.start({ planes?, fps?, occlusion?, preview? })
+```
+
+```sh
+cove call media.arWorld.start ['{…}']
+```
+
+**参数**
+
+| 参数 | 类型 | 必填 | 默认值 | 说明 |
+| --- | --- | --- | --- | --- |
+| `planes` | array | 否 |  | 要检测的平面方向：horizontal、vertical 中的任意组合。默认：["horizontal"]。 |
+| `fps` | number | 否 | `30` | 目标位姿流帧率（1 到 60）。 |
+| `occlusion` | string | 否 | `"none"` | 在支持时启用 ARKit 人物分割遮挡。 可选值为 `none`, `people`。 |
+| `preview` | boolean | 否 | `false` | 跟踪期间显示全屏 AR 相机预览覆盖层。 |
+
+**返回值**
+
+`object`: { id, running, peopleOcclusion }。
+
+**错误**
+
+- `invalid-input`: 参数缺失、类型错误或值超出允许范围。
+- `permission-denied`: 用户未授予相机权限，可在“设置”›“App”›“Cove”中更改。
+- `needs-foreground`: Cove 未在前台，例如通过小组件按钮或在后台运行的快捷指令调用时。
+
+任何调用也可能报 `capability-unavailable`、`busy`、`timeout`、`cancelled` 或 `native-error`。[错误](../concepts.md#errors)
+
+**可用场景**
+
+只能在 Cove 位于前台时使用。小组件按钮、小组件刷新脚本和后台快捷指令无法调用。 首次调用会请求相机权限，请先在 Cove 打开时调用一次。 终端中的程序（`cove call`、Python 及其他 Linux 程序）需要在 Cove 中进行一次“允许”授权；Cove Node 则不需要。 超过 30 秒会报 `timeout`。
+
+**引入版本**: Cove 2.60
+
+**示例**
+
+```python
+ar = cove.media.ar_world.start(planes=["horizontal", "vertical"], fps=30)
+frame = cove.media.ar_world.next(id=ar["id"])
+cove.media.ar_world.stop(id=ar["id"])
+```
+
+```js
+const ar = await media.arWorld.start({ planes: ['horizontal', 'vertical'], fps: 30 });
+const frame = await media.arWorld.next({ id: ar.id });
+await media.arWorld.stop({ id: ar.id });
+```
+
+```sh
+cove call media.arWorld.start '{"planes":["horizontal"]}'
+```
+
+<a id="media.arWorld.next"></a>
+
+### media.arWorld.next
+
+等待并返回 AR 世界会话中最新的相机位姿、投影矩阵、光照估计和已检测平面。
+
+**用法**
+
+```python
+cove.media.ar_world.next(id=…, timeout=5)
+```
+
+```js
+await media.arWorld.next({ id, timeout? })
+```
+
+```sh
+cove call media.arWorld.next '{"id": …}'
+```
+
+**参数**
+
+| 参数 | 类型 | 必填 | 默认值 | 说明 |
+| --- | --- | --- | --- | --- |
+| `id` | string | 是 |  | 由 media.arWorld.start 返回的会话 id。 |
+| `timeout` | number | 否 | `5` | 等待下一帧的最长秒数（最长 60）。 |
+
+**返回值**
+
+`object 或 null`: { timestamp, tracking, reason, camera: { matrixWorld, projection, position }, light, planes }；超时时返回 null。
+
+**错误**
+
+- `invalid-input`: 参数缺失、类型错误或值超出允许范围。
+- `needs-foreground`: Cove 未在前台，例如通过小组件按钮或在后台运行的快捷指令调用时。
+
+任何调用也可能报 `capability-unavailable`、`busy`、`timeout`、`cancelled` 或 `native-error`。[错误](../concepts.md#errors)
+
+**可用场景**
+
+只能在 Cove 位于前台时使用。小组件按钮、小组件刷新脚本和后台快捷指令无法调用。 超过 90 秒会报 `timeout`。
+
+**引入版本**: Cove 2.60
+
+**示例**
+
+```python
+frame = cove.media.ar_world.next(id=ar["id"])
+if frame:
+    print(frame["tracking"], frame["camera"]["position"])
+```
+
+```js
+const frame = await media.arWorld.next({ id: ar.id });
+```
+
+```sh
+cove call media.arWorld.next '{"id":"ar-12345678"}'
+```
+
+<a id="media.arWorld.hitTest"></a>
+
+### media.arWorld.hitTest
+
+从归一化视口坐标（0 到 1）向 AR 世界投射射线，以查找与已检测或估算平面的交点。
+
+**用法**
+
+```python
+cove.media.ar_world.hit_test(id=…, x=…, y=…)
+```
+
+```js
+await media.arWorld.hitTest({ id, x, y })
+```
+
+```sh
+cove call media.arWorld.hitTest '{"id": …, "x": …, "y": …}'
+```
+
+**参数**
+
+| 参数 | 类型 | 必填 | 默认值 | 说明 |
+| --- | --- | --- | --- | --- |
+| `id` | string | 是 |  | 由 media.arWorld.start 返回的会话 id。 |
+| `x` | number | 是 |  | 水平视口坐标，从 0（左）到 1（右）。 |
+| `y` | number | 是 |  | 垂直视口坐标，从 0（上）到 1（下）。 |
+
+**返回值**
+
+`array`: 命中结果列表：[{ matrix, position, planeId, alignment, onPlane }]。
+
+**错误**
+
+- `invalid-input`: 参数缺失、类型错误或值超出允许范围。
+- `needs-foreground`: Cove 未在前台，例如通过小组件按钮或在后台运行的快捷指令调用时。
+
+任何调用也可能报 `capability-unavailable`、`busy`、`timeout`、`cancelled` 或 `native-error`。[错误](../concepts.md#errors)
+
+**可用场景**
+
+只能在 Cove 位于前台时使用。小组件按钮、小组件刷新脚本和后台快捷指令无法调用。 超过 30 秒会报 `timeout`。
+
+**引入版本**: Cove 2.60
+
+**示例**
+
+```python
+hits = cove.media.ar_world.hit_test(id=ar["id"], x=0.5, y=0.5)
+```
+
+```js
+const hits = await media.arWorld.hitTest({ id: ar.id, x: 0.5, y: 0.5 });
+```
+
+```sh
+cove call media.arWorld.hitTest '{"id":"ar-12345678","x":0.5,"y":0.5}'
+```
+
+<a id="media.arWorld.stop"></a>
+
+### media.arWorld.stop
+
+停止并销毁正在运行的 AR 世界跟踪会话，并移除所有预览覆盖层。
+
+**用法**
+
+```python
+cove.media.ar_world.stop(id=…)
+```
+
+```js
+await media.arWorld.stop({ id })
+```
+
+```sh
+cove call media.arWorld.stop '{"id": …}'
+```
+
+**参数**
+
+| 参数 | 类型 | 必填 | 默认值 | 说明 |
+| --- | --- | --- | --- | --- |
+| `id` | string | 是 |  | 由 media.arWorld.start 返回的会话 id。 |
+
+**返回值**
+
+无返回内容（null）。
+
+**错误**
+
+- `invalid-input`: 参数缺失、类型错误或值超出允许范围。
+
+任何调用也可能报 `capability-unavailable`、`busy`、`timeout`、`cancelled` 或 `native-error`。[错误](../concepts.md#errors)
+
+**可用场景**
+
+任何位置：Python、Cove Node、终端、“快捷指令”、小组件按钮与刷新脚本、链接。 超过 30 秒会报 `timeout`。
+
+**引入版本**: Cove 2.60
+
+**示例**
+
+```python
+cove.media.ar_world.stop(id=ar["id"])
+```
+
+```js
+await media.arWorld.stop({ id: ar.id });
+```
+
+```sh
+cove call media.arWorld.stop '{"id":"ar-12345678"}'
 ```
 
 ## media.audio
@@ -1714,4 +3194,71 @@ const path = await media.audio.record({ duration: 5 });
 
 ```sh
 cove call media.audio.record '{"duration":5}' | jq -r .
+```
+
+## media.video
+
+<a id="media.video.play"></a>
+
+### media.video.play
+
+在原生 iOS AVPlayerViewController 中播放网络视频、HLS（.m3u8）流或本地视频文件，支持自定义 HTTP 请求头（如 Referer 或 User-Agent）、播放倍速、隔空播放和画中画。
+
+**用法**
+
+```python
+cove.media.video.play(url=None, path=None, headers=None, title=None, start_seconds=None, autoplay=True, allows_picture_in_picture=True)
+```
+
+```js
+await media.video.play({ url?, path?, headers?, title?, startSeconds?, autoplay?, allowsPictureInPicture? })
+```
+
+```sh
+cove call media.video.play ['{…}']
+```
+
+**参数**
+
+| 参数 | 类型 | 必填 | 默认值 | 说明 |
+| --- | --- | --- | --- | --- |
+| `url` | string | 否 |  | HTTP 或 HTTPS 视频或 .m3u8 流 URL。 |
+| `path` | 路径 | 否 |  | 或本地视频文件路径。 |
+| `headers` | object | 否 |  | 随视频请求发送的可选 HTTP 请求头（例如 Referer 或 User-Agent）。 |
+| `title` | string | 否 |  | 播放器中显示的可选视频标题。 |
+| `startSeconds` (Python `start_seconds`) | number | 否 |  | 可选的起始播放位置（秒）。 |
+| `autoplay` | boolean | 否 | `true` | 显示后立即开始播放。 |
+| `allowsPictureInPicture` (Python `allows_picture_in_picture`) | boolean | 否 | `true` | 允许画中画。 |
+
+文件路径可以是绝对路径，也可以相对于程序所在文件夹。
+
+**返回值**
+
+`object`: 播放器关闭时返回 { position, duration, completed }。
+
+**错误**
+
+- `invalid-input`: 参数缺失、类型错误或值超出允许范围。
+- `needs-foreground`: Cove 未在前台，例如通过小组件按钮或在后台运行的快捷指令调用时。
+
+任何调用也可能报 `capability-unavailable`、`busy`、`timeout`、`cancelled` 或 `native-error`。[错误](../concepts.md#errors)
+
+**可用场景**
+
+会在屏幕上显示内容，因此 Cove 必须处于打开状态：使用 Cove 期间，可在 Cove Node、Python 和终端中调用。无法通过小组件按钮、小组件刷新脚本或在后台运行的“快捷指令”调用。 超过 3600 秒会报 `timeout`。
+
+**引入版本**: Cove 2.60
+
+**示例**
+
+```python
+result = cove.media.video.play(url="https://example.com/stream.m3u8", headers={"Referer": "https://example.com/"}, title="Episode 1")
+```
+
+```js
+const result = await media.video.play({ url: 'https://example.com/stream.m3u8', headers: { Referer: 'https://example.com/' }, title: 'Episode 1' });
+```
+
+```sh
+cove call media.video.play '{"url":"https://example.com/video.mp4"}'
 ```

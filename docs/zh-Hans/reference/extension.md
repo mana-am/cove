@@ -4,13 +4,14 @@
 
 显示通知、绘制主屏幕小组件、启动实时活动、向聚焦搜索添加项目，以及从 Safari 和共享表单运行脚本。
 
-共 26 个方法。在 Python 中先执行 `import cove`，再调用 `cove.extension.…`。Node 用法为 `const { extension } = require('cove')`。终端用法为 `cove call extension.… '<json>'`。
+共 44 个方法。在 Python 中先执行 `import cove`，再调用 `cove.extension.…`。Node 用法为 `const { extension } = require('cove')`。终端用法为 `cove call extension.… '<json>'`。
 
 ## 常用方法
 
 - [`extension.notification.send`](#extension.notification.send): 立即、延时、定时或重复显示通知。可添加按钮、角标和图片，也可设置轻点时运行的脚本或打开的链接。若尚未请求过通知权限，会先询问用户。
-- [`extension.widget.set`](#extension.widget.set): 根据布局创建或替换主屏幕小组件。添加 "Cove Script" 小组件后，编辑小组件并选择此 id。布局中指定的图像文件会缩小后复制。小组件会一直使用此布局，直到下次调用 set。
-- [`extension.liveActivity.start`](#extension.liveActivity.start): 在锁定屏幕和灵动岛显示实时活动，包括图标、标题、一行详情、进度条和倒计时。仅限 iPhone。iOS 只允许在 Cove 打开时启动实时活动。
+- [`extension.widget.set`](#extension.widget.set): 使用声明式布局创建或替换主屏幕或锁定屏幕小组件。添加“Cove Script”小组件后，编辑该小组件并选择此 id。本地图片文件和远程 HTTPS 图片 URL 会自动缓存并缩放。
+- [`extension.liveActivity.start`](#extension.liveActivity.start): 在锁定屏幕和灵动岛中显示实时活动。支持完整的 8 区域声明式节点树（spec / layoutJSON）或轻量标量字段（title、detail、progress、icon、color、endDate）。仅限 iPhone；且 Cove 必须处于打开状态。
+- [`extension.appGroup.get`](#extension.appGroup.get): 从 Cove 共享的 App Group UserDefaults（命名空间为 cove.sdk.appgroup.）读取 JSON 值，用于与小组件和扩展共享数据。
 
 ## 所有方法
 
@@ -23,23 +24,41 @@
 - [`extension.notification.setBadge`](#extension.notification.setBadge): 设置 Cove 主屏幕图标上的角标数字。0 表示移除角标。
 - [`extension.notification.remove`](#extension.notification.remove): 取消已安排的通知，并将其从通知中心移除。
 - [`extension.notification.removeAll`](#extension.notification.removeAll): 取消脚本安排的所有通知，并移除已显示的通知。Cove 自身的通知会保留。
-- [`extension.spotlight.indexItem`](#extension.spotlight.indexItem): 向系统搜索（聚焦）添加或更新项目。轻点搜索结果会打开项目的 url，或在 Cove 中打开对应文件。
+- [`extension.spotlight.indexItem`](#extension.spotlight.indexItem): 将项目添加到系统搜索（聚焦搜索 / Spotlight），或更新已有项目。在搜索中轻点该项目会打开其 url，或在 Cove 中打开其文件。
 - [`extension.spotlight.removeItem`](#extension.spotlight.removeItem): 从系统搜索中移除一个由脚本添加的项目。
+- [`extension.spotlight.removeDomain`](#extension.spotlight.removeDomain): 移除你的脚本在指定域名下索引的所有 Spotlight 项目。
 - [`extension.spotlight.removeAll`](#extension.spotlight.removeAll): 从系统搜索中移除脚本添加的所有项目。
-- [`extension.spotlight.getItems`](#extension.spotlight.getItems): 获取脚本添加到系统搜索中的项目。
-- [`extension.liveActivity.start`](#extension.liveActivity.start): 在锁定屏幕和灵动岛显示实时活动，包括图标、标题、一行详情、进度条和倒计时。仅限 iPhone。iOS 只允许在 Cove 打开时启动实时活动。
-- [`extension.liveActivity.update`](#extension.liveActivity.update): 更新正在进行的实时活动。只更新传入的值，Cove 在后台时也可调用。
-- [`extension.liveActivity.end`](#extension.liveActivity.end): 结束实时活动，并显示最后一行详情。
-- [`extension.liveActivity.list`](#extension.liveActivity.list): 列出由脚本启动且 iOS 仍有记录的实时活动。
+- [`extension.spotlight.getItems`](#extension.spotlight.getItems): 你的脚本添加到系统搜索中的项目列表。
+- [`extension.appGroup.get`](#extension.appGroup.get): 从 Cove 共享的 App Group UserDefaults（命名空间为 cove.sdk.appgroup.）读取 JSON 值，用于与小组件和扩展共享数据。
+- [`extension.appGroup.set`](#extension.appGroup.set): 向 Cove 共享的 App Group UserDefaults（命名空间为 cove.sdk.appgroup.）写入 JSON 值。传入 null 会移除该键。
+- [`extension.appGroup.remove`](#extension.appGroup.remove): 从 Cove 共享的 App Group UserDefaults（cove.sdk.appgroup. 下）移除指定键。
+- [`extension.appGroup.getKeys`](#extension.appGroup.getKeys): 列出 Cove 共享的 App Group 命名空间（cove.sdk.appgroup.）下存储的所有键，不含前缀。
+- [`extension.liveActivity.start`](#extension.liveActivity.start): 在锁定屏幕和灵动岛中显示实时活动。支持完整的 8 区域声明式节点树（spec / layoutJSON）或轻量标量字段（title、detail、progress、icon、color、endDate）。仅限 iPhone；且 Cove 必须处于打开状态。
+- [`extension.liveActivity.update`](#extension.liveActivity.update): 更新正在运行的实时活动。仅会修改传入的值或布局区域（8 区域部分合并）；Cove 处于后台时同样可用。
+- [`extension.liveActivity.end`](#extension.liveActivity.end): 结束实时活动，可选择显示最后一行说明文字或完成提醒。
+- [`extension.liveActivity.list`](#extension.liveActivity.list): 你的脚本启动且 iOS 仍保留的实时活动列表。
 - [`extension.safari.getInput`](#extension.safari.getInput): 获取从 Cove 的 Safari 扩展启动本次运行时所带的网页信息。用户可在扩展菜单中选择脚本，网页脚本也可调用 cove.run()。Cove 文件夹顶层的 "Safari Scripts" 文件夹中的脚本会出现在菜单中。
 - [`extension.safari.setResult`](#extension.safari.setResult): 将本次运行的结果传回 Safari。结果会显示在扩展菜单中。也可提供 JavaScript，在用户返回 Safari 时于启动本次运行的网页中执行。用户可轻点左上角的 ‹ Safari 或切换 App 返回。
 - [`extension.safari.getScripts`](#extension.safari.getScripts): 读取 Cove 文件夹顶层的 "Safari Scripts" 文件夹，列出 Safari 扩展当前找到的网页脚本（*.user.js）及其适用网站，以及扩展菜单中可选的 Cove 脚本。也会立即将文件夹同步给扩展，离开 Cove 时同样会同步。
 - [`extension.share.getInput`](#extension.share.getInput): 获取用户从其他 App 分享给本次运行的内容。用户轻点“分享”，选择 Cove，再选中此脚本。脚本会在用户下次打开 Cove 时运行。共享表单无法自行打开 Cove。超过五分钟后，Cove 会先询问是否运行。超过一天后，Cove 会丢弃该请求。Cove 根目录下 "Share Scripts" 文件夹中的脚本会出现在可选列表中。文件和图片会复制到 ~/Cove SDK/Shared。
-- [`extension.widget.set`](#extension.widget.set): 根据布局创建或替换主屏幕小组件。添加 "Cove Script" 小组件后，编辑小组件并选择此 id。布局中指定的图像文件会缩小后复制。小组件会一直使用此布局，直到下次调用 set。
-- [`extension.widget.get`](#extension.widget.get): 获取脚本创建的一个小组件及其已保存的布局。布局中的图像指向副本。
-- [`extension.widget.list`](#extension.widget.list): 列出脚本创建的小组件。
-- [`extension.widget.remove`](#extension.widget.remove): 删除小组件的布局及图像。已添加到屏幕上的小组件会提示布局已移除，直到脚本重新设置同一个 id。
+- [`extension.widget.set`](#extension.widget.set): 使用声明式布局创建或替换主屏幕或锁定屏幕小组件。添加“Cove Script”小组件后，编辑该小组件并选择此 id。本地图片文件和远程 HTTPS 图片 URL 会自动缓存并缩放。
+- [`extension.widget.setWidget`](#extension.widget.setWidget): extension.widget.set 的 Mana 兼容别名。省略 id 时默认为 "default"。
+- [`extension.widget.setModule`](#extension.widget.setModule): 安装编译后的 JavaScript 小组件模块（.widget.tsx 包），通过 JavaScriptCore 在小组件扩展内运行，并提供安全的只读 HTTPS fetch()。
+- [`extension.widget.get`](#extension.widget.get): 获取你的脚本创建的单个小组件，包含其存储的布局（图片以副本命名）以及是否带有 JS 模块。
+- [`extension.widget.list`](#extension.widget.list): 你的脚本创建的所有小组件。
+- [`extension.widget.remove`](#extension.widget.remove): 删除小组件的布局、JS 模块、图片、交互状态及排队的动作。已放置的对应小组件会显示已移除，直到脚本再次设置相同 id。
 - [`extension.widget.reload`](#extension.widget.reload): 请求 iOS 立即重绘 Cove Script 小组件，例如在其显示的日期或图像变化后。set 已会发出此请求。
+- [`extension.widget.reloadKind`](#extension.widget.reloadKind): 重新加载指定小组件类型的 WidgetKit 时间线（例如 "CoveScriptWidget" 或 "CoveRecentRuns"）。
+- [`extension.widget.getDynamicToggle`](#extension.widget.getDynamicToggle): 读取小组件内 Toggle 控件的持久化布尔状态。
+- [`extension.widget.setDynamicToggle`](#extension.widget.setDynamicToggle): 设置小组件内 Toggle 控件的持久化布尔状态并重新加载小组件。
+- [`extension.widget.getDynamicCounter`](#extension.widget.getDynamicCounter): 读取小组件内 Stepper / Cycle / Segment 控件的持久化数值状态。
+- [`extension.widget.setDynamicCounter`](#extension.widget.setDynamicCounter): 设置小组件内 Stepper / Cycle / Segment 控件的持久化数值状态并重新加载小组件。
+- [`extension.widget.getActions`](#extension.widget.getActions): 按从早到晚的顺序返回小组件和实时活动记录的排队交互事件（按钮、开关、计数器轻点）。
+- [`extension.widget.waitAction`](#extension.widget.waitAction): 等待小组件或实时活动的下一次交互轻点并将其从队列弹出，超时则返回 null。
+- [`extension.widget.startLiveActivity`](#extension.widget.startLiveActivity): extension.liveActivity.start 的 Mana 兼容别名。使用 8 区域声明式节点树（spec）或轻量标量字段启动实时活动。
+- [`extension.widget.updateLiveActivity`](#extension.widget.updateLiveActivity): extension.liveActivity.update 的 Mana 兼容别名。将更新后的 8 区域布局字段或标量值部分合并到正在运行的实时活动中。
+- [`extension.widget.endLiveActivity`](#extension.widget.endLiveActivity): extension.liveActivity.end 的 Mana 兼容别名。按 id 结束单个实时活动（省略 id 时结束所有正在运行的脚本实时活动），可选附带完成提醒。
+- [`extension.widget.listActivities`](#extension.widget.listActivities): extension.liveActivity.list 的 Mana 兼容别名。列出正在运行的脚本实时活动。
 
 ## extension.notification
 
@@ -578,16 +597,16 @@ cove call extension.notification.removeAll
 
 ### extension.spotlight.indexItem
 
-向系统搜索（聚焦）添加或更新项目。轻点搜索结果会打开项目的 url，或在 Cove 中打开对应文件。
+将项目添加到系统搜索（聚焦搜索 / Spotlight），或更新已有项目。在搜索中轻点该项目会打开其 url，或在 Cove 中打开其文件。
 
 **用法**
 
 ```python
-cove.extension.spotlight.index_item(id=…, title=…, description=None, keywords=None, url=None, path=None)
+cove.extension.spotlight.index_item(id=…, title=…, description=None, keywords=None, domain=None, url=None, path=None)
 ```
 
 ```js
-await extension.spotlight.indexItem({ id, title, description?, keywords?, url?, path? })
+await extension.spotlight.indexItem({ id, title, description?, keywords?, domain?, url?, path? })
 ```
 
 ```sh
@@ -598,18 +617,19 @@ cove call extension.spotlight.indexItem '{"id": …, "title": …}'
 
 | 参数 | 类型 | 必填 | 默认值 | 说明 |
 | --- | --- | --- | --- | --- |
-| `id` | string | 是 |  | 自定义项目名称。用同一 id 再次建立索引会替换原项目。 |
-| `title` | string | 是 |  | 在搜索结果中显示、也可用于搜索的标题。 |
-| `description` | string | 否 |  | 标题下方的一行文字，也可用于搜索。 |
-| `keywords` | array | 否 |  | 可用于找到该项目的其他关键词。 |
+| `id` | string | 是 |  | 你为该项目指定的名称：使用相同的 id 再次索引会替换原项目。 |
+| `title` | string | 是 |  | 搜索结果中显示并参与搜索的标题。 |
+| `description` | string | 否 |  | 标题下方的一行说明文字，同样会参与搜索。 |
+| `keywords` | array | 否 |  | 可用于搜索到该项目的更多关键词。 |
+| `domain` | string | 否 |  | 可选的分组域名，便于通过 removeDomain() 批量移除项目。 |
 | `url` | string | 否 |  | 轻点时打开的链接。 |
-| `path` | 路径 | 否 |  | 也可指定轻点时在 Cove 中打开的文件。以 / 开头的是绝对路径，其余相对于程序所在文件夹。 |
+| `path` | 路径 | 否 |  | 或者轻点时在 Cove 中打开的文件路径。除非以 / 开头，否则相对于程序所在文件夹。 |
 
 文件路径可以是绝对路径，也可以相对于程序所在文件夹。
 
 **返回值**
 
-`string`: 项目的 id。
+`string`: 该项目的 id。
 
 **错误**
 
@@ -693,6 +713,62 @@ await extension.spotlight.removeItem({ id: 'report' });
 cove call extension.spotlight.removeItem '{"id":"report"}'
 ```
 
+<a id="extension.spotlight.removeDomain"></a>
+
+### extension.spotlight.removeDomain
+
+移除你的脚本在指定域名下索引的所有 Spotlight 项目。
+
+**用法**
+
+```python
+cove.extension.spotlight.remove_domain(domain=…)
+```
+
+```js
+await extension.spotlight.removeDomain({ domain })
+```
+
+```sh
+cove call extension.spotlight.removeDomain '{"domain": …}'
+```
+
+**参数**
+
+| 参数 | 类型 | 必填 | 默认值 | 说明 |
+| --- | --- | --- | --- | --- |
+| `domain` | string | 是 |  | 传入 indexItem() 的域名。 |
+
+**返回值**
+
+无返回内容（null）。
+
+**错误**
+
+- `invalid-input`: 参数缺失、类型错误或值超出允许范围。
+
+任何调用也可能报 `capability-unavailable`、`busy`、`timeout`、`cancelled` 或 `native-error`。[错误](../concepts.md#errors)
+
+**可用场景**
+
+任何位置：Python、Cove Node、终端、“快捷指令”、小组件按钮与刷新脚本、链接。 超过 30 秒会报 `timeout`。
+
+**引入版本**: Cove 2.60
+
+**示例**
+
+```python
+cove.extension.spotlight.remove_domain(domain="notes")
+```
+
+```js
+await extension.spotlight.removeDomain({ domain: 'notes' });
+```
+
+```sh
+cove call extension.spotlight.removeDomain '{"domain":"notes"}'
+```
+
 <a id="extension.spotlight.removeAll"></a>
 
 ### extension.spotlight.removeAll
@@ -749,7 +825,7 @@ cove call extension.spotlight.removeAll
 
 ### extension.spotlight.getItems
 
-获取脚本添加到系统搜索中的项目。
+你的脚本添加到系统搜索中的项目列表。
 
 **用法**
 
@@ -771,7 +847,7 @@ cove call extension.spotlight.getItems
 
 **返回值**
 
-`array`: [{ id, title, description, keywords, url, path, date }]，按 id 排序。path 为绝对路径。
+`array`: 按 id 排序的 [{ id, title, description, keywords, domain, url, path, date }]；path 为绝对路径。
 
 **错误**
 
@@ -798,42 +874,270 @@ for (const item of await extension.spotlight.getItems()) console.log(item.id, it
 cove call extension.spotlight.getItems | jq .
 ```
 
-## extension.liveActivity
+## extension.appGroup
 
-<a id="extension.liveActivity.start"></a>
+<a id="extension.appGroup.get"></a>
 
-### extension.liveActivity.start
+### extension.appGroup.get
 
-在锁定屏幕和灵动岛显示实时活动，包括图标、标题、一行详情、进度条和倒计时。仅限 iPhone。iOS 只允许在 Cove 打开时启动实时活动。
+从 Cove 共享的 App Group UserDefaults（命名空间为 cove.sdk.appgroup.）读取 JSON 值，用于与小组件和扩展共享数据。
 
 **用法**
 
 ```python
-cove.extension.live_activity.start(title=…, detail=None, progress=None, icon=None, color=None, end_date=None)
+cove.extension.app_group.get(key=…)
 ```
 
 ```js
-await extension.liveActivity.start({ title, detail?, progress?, icon?, color?, endDate? })
+await extension.appGroup.get({ key })
 ```
 
 ```sh
-cove call extension.liveActivity.start '{"title": …}'
+cove call extension.appGroup.get '{"key": …}'
 ```
 
 **参数**
 
 | 参数 | 类型 | 必填 | 默认值 | 说明 |
 | --- | --- | --- | --- | --- |
-| `title` | string | 是 |  | 第一行文字。 |
-| `detail` | string | 否 |  | 标题下方的一行文字。传入 "" 可移除。 |
-| `progress` | number | 否 |  | 范围为 0 到 1，以进度条显示。 |
-| `icon` | string | 否 |  | SF 符号名称，例如 "timer" 或 "bolt.fill"。 |
-| `color` | string | 否 |  | 图标和进度条的颜色，可用 "#RRGGBB" 或 orange 等名称。 |
-| `endDate` (Python `end_date`) | string | 否 |  | 倒计时的结束时间，使用 ISO 8601 文本，例如 2026-12-15T18:30:00。 |
+| `key` | string | 是 |  | 键名（存储于 cove.sdk.appgroup.<key>）。 |
 
 **返回值**
 
-`string`: 实时活动的 id，供 update 和 end 使用。
+`any`: 存储的 JSON 值；如果未设置，则返回 null。
+
+**错误**
+
+- `invalid-input`: 参数缺失、类型错误或值超出允许范围。
+
+任何调用也可能报 `capability-unavailable`、`busy`、`timeout`、`cancelled` 或 `native-error`。[错误](../concepts.md#errors)
+
+**可用场景**
+
+任何位置：Python、Cove Node、终端、“快捷指令”、小组件按钮与刷新脚本、链接。 超过 30 秒会报 `timeout`。
+
+**引入版本**: Cove 2.60
+
+**示例**
+
+```python
+val = cove.extension.app_group.get(key="dashboard")
+```
+
+```js
+const val = await extension.appGroup.get({ key: 'dashboard' });
+```
+
+```sh
+cove call extension.appGroup.get '{"key":"dashboard"}'
+```
+
+<a id="extension.appGroup.set"></a>
+
+### extension.appGroup.set
+
+向 Cove 共享的 App Group UserDefaults（命名空间为 cove.sdk.appgroup.）写入 JSON 值。传入 null 会移除该键。
+
+**用法**
+
+```python
+cove.extension.app_group.set(key=…, value=None)
+```
+
+```js
+await extension.appGroup.set({ key, value? })
+```
+
+```sh
+cove call extension.appGroup.set '{"key": …}'
+```
+
+**参数**
+
+| 参数 | 类型 | 必填 | 默认值 | 说明 |
+| --- | --- | --- | --- | --- |
+| `key` | string | 是 |  | 键名（存储于 cove.sdk.appgroup.<key>）。 |
+| `value` | any | 否 |  | 要存储的可序列化 JSON 值；传入 null 可移除该键。 |
+
+**返回值**
+
+无返回内容（null）。
+
+**错误**
+
+- `invalid-input`: 参数缺失、类型错误或值超出允许范围。
+
+任何调用也可能报 `capability-unavailable`、`busy`、`timeout`、`cancelled` 或 `native-error`。[错误](../concepts.md#errors)
+
+**可用场景**
+
+任何位置：Python、Cove Node、终端、“快捷指令”、小组件按钮与刷新脚本、链接。 超过 30 秒会报 `timeout`。
+
+**引入版本**: Cove 2.60
+
+**示例**
+
+```python
+cove.extension.app_group.set(key="dashboard", value={"count": 42})
+```
+
+```js
+await extension.appGroup.set({ key: 'dashboard', value: { count: 42 } });
+```
+
+```sh
+cove call extension.appGroup.set '{"key":"dashboard","value":{"count":42}}'
+```
+
+<a id="extension.appGroup.remove"></a>
+
+### extension.appGroup.remove
+
+从 Cove 共享的 App Group UserDefaults（cove.sdk.appgroup. 下）移除指定键。
+
+**用法**
+
+```python
+cove.extension.app_group.remove(key=…)
+```
+
+```js
+await extension.appGroup.remove({ key })
+```
+
+```sh
+cove call extension.appGroup.remove '{"key": …}'
+```
+
+**参数**
+
+| 参数 | 类型 | 必填 | 默认值 | 说明 |
+| --- | --- | --- | --- | --- |
+| `key` | string | 是 |  | 要移除的键名。 |
+
+**返回值**
+
+无返回内容（null）。
+
+**错误**
+
+- `invalid-input`: 参数缺失、类型错误或值超出允许范围。
+
+任何调用也可能报 `capability-unavailable`、`busy`、`timeout`、`cancelled` 或 `native-error`。[错误](../concepts.md#errors)
+
+**可用场景**
+
+任何位置：Python、Cove Node、终端、“快捷指令”、小组件按钮与刷新脚本、链接。 超过 30 秒会报 `timeout`。
+
+**引入版本**: Cove 2.60
+
+**示例**
+
+```python
+cove.extension.app_group.remove(key="dashboard")
+```
+
+```js
+await extension.appGroup.remove({ key: 'dashboard' });
+```
+
+```sh
+cove call extension.appGroup.remove '{"key":"dashboard"}'
+```
+
+<a id="extension.appGroup.getKeys"></a>
+
+### extension.appGroup.getKeys
+
+列出 Cove 共享的 App Group 命名空间（cove.sdk.appgroup.）下存储的所有键，不含前缀。
+
+**用法**
+
+```python
+cove.extension.app_group.get_keys()
+```
+
+```js
+await extension.appGroup.getKeys()
+```
+
+```sh
+cove call extension.appGroup.getKeys
+```
+
+**参数**
+
+无参数。
+
+**返回值**
+
+`array`: 排序后的键名列表。
+
+**错误**
+
+任何调用也可能报 `capability-unavailable`、`busy`、`timeout`、`cancelled` 或 `native-error`。[错误](../concepts.md#errors)
+
+**可用场景**
+
+任何位置：Python、Cove Node、终端、“快捷指令”、小组件按钮与刷新脚本、链接。 超过 30 秒会报 `timeout`。
+
+**引入版本**: Cove 2.60
+
+**示例**
+
+```python
+print(cove.extension.app_group.get_keys())
+```
+
+```js
+console.log(await extension.appGroup.getKeys());
+```
+
+```sh
+cove call extension.appGroup.getKeys
+```
+
+## extension.liveActivity
+
+<a id="extension.liveActivity.start"></a>
+
+### extension.liveActivity.start
+
+在锁定屏幕和灵动岛中显示实时活动。支持完整的 8 区域声明式节点树（spec / layoutJSON）或轻量标量字段（title、detail、progress、icon、color、endDate）。仅限 iPhone；且 Cove 必须处于打开状态。
+
+**用法**
+
+```python
+cove.extension.live_activity.start(title=None, detail=None, progress=None, icon=None, color=None, end_date=None, spec=None, layout_json=None, name=None, background_tint=None, stale_seconds=None)
+```
+
+```js
+await extension.liveActivity.start({ title?, detail?, progress?, icon?, color?, endDate?, spec?, layoutJSON?, name?, backgroundTint?, staleSeconds? })
+```
+
+```sh
+cove call extension.liveActivity.start ['{…}']
+```
+
+**参数**
+
+| 参数 | 类型 | 必填 | 默认值 | 说明 |
+| --- | --- | --- | --- | --- |
+| `title` | string | 否 |  | 第一行文字（未提供 spec、layoutJSON 或区域节点时必填）。 |
+| `detail` | string | 否 |  | 标题下方的一行文字（"" 会将其移除）。 |
+| `progress` | number | 否 |  | 0 到 1 之间的进度值，以进度条形式显示。 |
+| `icon` | string | 否 |  | SF Symbol 名称，例如 "timer" 或 "bolt.fill"。 |
+| `color` | string | 否 |  | 图标和进度条的颜色："#RRGGBB" 或颜色名称（如 orange）。 |
+| `endDate` (Python `end_date`) | string | 否 |  | 倒计时目标日期（ISO 8601 文本，如 2026-12-15T18:30:00）。 |
+| `spec` | object | 否 |  | 8 区域声明式布局：{lockScreen?, expandedLeading?, expandedTrailing?, expandedCenter?, expandedBottom?, compactLeading?, compactTrailing?, minimal?, backgroundTint?, staleSeconds?}。 |
+| `layoutJSON` (Python `layout_json`) | string | 否 |  | 8 区域布局预序列化的 JSON 字符串。 |
+| `name` | string | 否 |  | 可选的活动名称 / widgetId，用于路由交互按钮的轻点事件。 |
+| `backgroundTint` (Python `background_tint`) | string | 否 |  | 锁定屏幕背景色调（颜色名、十六进制色值，或 light\|dark）。 |
+| `staleSeconds` (Python `stale_seconds`) | number | 否 |  | iOS 将该实时活动标记为过时所需的秒数。 |
+
+**返回值**
+
+`string`: 该实时活动的 id，用于更新和结束。
 
 **错误**
 
@@ -868,16 +1172,16 @@ cove call extension.liveActivity.start '{"title":"Build","icon":"hammer"}'
 
 ### extension.liveActivity.update
 
-更新正在进行的实时活动。只更新传入的值，Cove 在后台时也可调用。
+更新正在运行的实时活动。仅会修改传入的值或布局区域（8 区域部分合并）；Cove 处于后台时同样可用。
 
 **用法**
 
 ```python
-cove.extension.live_activity.update(id=…, title=None, detail=None, progress=None, icon=None, color=None, end_date=None)
+cove.extension.live_activity.update(id=…, title=None, detail=None, progress=None, icon=None, color=None, end_date=None, spec=None, layout_json=None, background_tint=None, stale_seconds=None, alert=None)
 ```
 
 ```js
-await extension.liveActivity.update({ id, title?, detail?, progress?, icon?, color?, endDate? })
+await extension.liveActivity.update({ id, title?, detail?, progress?, icon?, color?, endDate?, spec?, layoutJSON?, backgroundTint?, staleSeconds?, alert? })
 ```
 
 ```sh
@@ -890,11 +1194,16 @@ cove call extension.liveActivity.update '{"id": …}'
 | --- | --- | --- | --- | --- |
 | `id` | string | 是 |  | start() 返回的 id。 |
 | `title` | string | 否 |  | 第一行文字。 |
-| `detail` | string | 否 |  | 标题下方的一行文字。传入 "" 可移除。 |
-| `progress` | number | 否 |  | 范围为 0 到 1，以进度条显示。 |
-| `icon` | string | 否 |  | SF 符号名称，例如 "timer" 或 "bolt.fill"。 |
-| `color` | string | 否 |  | 图标和进度条的颜色，可用 "#RRGGBB" 或 orange 等名称。 |
-| `endDate` (Python `end_date`) | string | 否 |  | 倒计时的结束时间，使用 ISO 8601 文本，例如 2026-12-15T18:30:00。 |
+| `detail` | string | 否 |  | 标题下方的一行文字（"" 会将其移除）。 |
+| `progress` | number | 否 |  | 0 到 1 之间的进度值，以进度条形式显示。 |
+| `icon` | string | 否 |  | SF Symbol 名称，例如 "timer" 或 "bolt.fill"。 |
+| `color` | string | 否 |  | 图标和进度条的颜色："#RRGGBB" 或颜色名称（如 orange）。 |
+| `endDate` (Python `end_date`) | string | 否 |  | 倒计时目标日期（ISO 8601 文本，如 2026-12-15T18:30:00）。 |
+| `spec` | object | 否 |  | 要合并到当前布局上的部分或完整 8 区域布局。 |
+| `layoutJSON` (Python `layout_json`) | string | 否 |  | 8 区域布局预序列化的 JSON 字符串。 |
+| `backgroundTint` (Python `background_tint`) | string | 否 |  | 更新后的锁定屏幕背景色调。 |
+| `staleSeconds` (Python `stale_seconds`) | number | 否 |  | 更新后的过时超时秒数。 |
+| `alert` | object | 否 |  | 随更新一同发送的可选提醒 {title, body}。 |
 
 **返回值**
 
@@ -930,16 +1239,16 @@ cove call extension.liveActivity.update '{"id":"<id>","progress":0.5}'
 
 ### extension.liveActivity.end
 
-结束实时活动，并显示最后一行详情。
+结束实时活动，可选择显示最后一行说明文字或完成提醒。
 
 **用法**
 
 ```python
-cove.extension.live_activity.end(id=…, detail=None, dismiss="after")
+cove.extension.live_activity.end(id=…, detail=None, dismiss="after", dismiss_after=None, alert=None)
 ```
 
 ```js
-await extension.liveActivity.end({ id, detail?, dismiss? })
+await extension.liveActivity.end({ id, detail?, dismiss?, dismissAfter?, alert? })
 ```
 
 ```sh
@@ -951,8 +1260,10 @@ cove call extension.liveActivity.end '{"id": …}'
 | 参数 | 类型 | 必填 | 默认值 | 说明 |
 | --- | --- | --- | --- | --- |
 | `id` | string | 是 |  | start() 返回的 id。 |
-| `detail` | string | 否 |  | 最后显示的一行文字。 |
-| `dismiss` | string | 否 | `"after"` | now 会立即移除实时活动，after 会在锁定屏幕上保留一段时间，由 iOS 决定，最多 4 小时。 可选值为 `now`, `after`。 |
+| `detail` | string | 否 |  | 要显示的最后一行文字。 |
+| `dismiss` | string | 否 | `"after"` | now 会立即移除；after 会将其在锁定屏幕上保留一段时间（由 iOS 决定，最长 4 小时）。 可选值为 `now`, `after`。 |
+| `dismissAfter` (Python `dismiss_after`) | number | 否 |  | 可选的自定义秒数，用于指定活动结束后在锁定屏幕上保留的时长。 |
+| `alert` | object | 否 |  | 结束时发送的可选完成提醒 {title, body}。 |
 
 **返回值**
 
@@ -988,7 +1299,7 @@ cove call extension.liveActivity.end '{"id":"<id>","dismiss":"now"}'
 
 ### extension.liveActivity.list
 
-列出由脚本启动且 iOS 仍有记录的实时活动。
+你的脚本启动且 iOS 仍保留的实时活动列表。
 
 **用法**
 
@@ -1010,7 +1321,7 @@ cove call extension.liveActivity.list
 
 **返回值**
 
-`array`: [{ id, state, title, detail, progress, icon, color, endDate }]。state 为 active、stale、ended 或 dismissed。
+`array`: [{ id, name?, state, isStale, title, detail?, progress?, icon?, color?, endDate?, backgroundTint?, hasLayout }]；state 取值为 active、stale、ended 或 dismissed。
 
 **错误**
 
@@ -1280,16 +1591,16 @@ cove call extension.share.getInput | jq -r '.[]?.type'
 
 ### extension.widget.set
 
-根据布局创建或替换主屏幕小组件。添加 "Cove Script" 小组件后，编辑小组件并选择此 id。布局中指定的图像文件会缩小后复制。小组件会一直使用此布局，直到下次调用 set。
+使用声明式布局创建或替换主屏幕或锁定屏幕小组件。添加“Cove Script”小组件后，编辑该小组件并选择此 id。本地图片文件和远程 HTTPS 图片 URL 会自动缓存并缩放。
 
 **用法**
 
 ```python
-cove.extension.widget.set(id=…, spec=…, refresh=None)
+cove.extension.widget.set(id=…, spec=…, refresh=None, variant=None)
 ```
 
 ```js
-await extension.widget.set({ id, spec, refresh? })
+await extension.widget.set({ id, spec, refresh?, variant? })
 ```
 
 ```sh
@@ -1300,13 +1611,14 @@ cove call extension.widget.set '{"id": …, "spec": …}'
 
 | 参数 | 类型 | 必填 | 默认值 | 说明 |
 | --- | --- | --- | --- | --- |
-| `id` | string | 是 |  | 供用户选择时显示的小组件名称。可使用字母、数字、'.'、'_' 和 '-'，最多 64 个字符。 |
-| `spec` | object | 是 |  | 布局格式为 {content: node, families?: {systemSmall: node, systemMedium, systemLarge, systemExtraLarge, accessoryRectangular, accessoryCircular, accessoryInline}, background?: color, url?: 轻点时打开的链接}。节点格式为 {type, ...props, children?}。支持 vstack、hstack、zstack（spacing、alignment），text（text、size、font、weight、design: default\|rounded\|monospaced\|serif、color、alignment、lineLimit、minimumScaleFactor），symbol（name 为 SF 符号，另有 size、color），image（path 为图像文件路径，另有 contentMode: fill\|fit、width、height），spacer（length），divider，date（date、style: timer\|relative\|time\|date\|offset），gauge（value、min、max、label、text、style: circular\|linear、color），progress（value、total、label、style、color），button（script、args、children 或 title，无需打开 Cove 即可运行脚本），以及 link（url、children）。所有节点还支持 padding、frame {width, height, minWidth, minHeight, maxWidth, maxHeight（数字或 "infinity"）, alignment}、background、cornerRadius、opacity 和 foreground。颜色可用 "#RRGGBB"、"#RRGGBBAA" 或颜色名称（red、blue、secondary、accent、background 等）。颜色列表表示渐变。未知类型和属性会被忽略。 |
-| `refresh` | object | 否 |  | {script, minutes, args?}。Cove 大约每隔 `minutes` 分钟在后台运行该脚本，让它再次调用 set。最短间隔为 15 分钟，具体时间由 iOS 决定，通常会更晚。 |
+| `id` | string | 是 |  | 用户选择小组件时显示的名称：仅支持字母、数字、'.'、'_' 和 '-'，最长 64 个字符。 |
+| `spec` | object | 是 |  | 布局：{small?, medium?, large?, extraLarge?, accessoryRectangular?, accessoryCircular?, accessoryInline?, content?, families?: {systemSmall, systemMedium, systemLarge, systemExtraLarge, accessoryRectangular, accessoryCircular, accessoryInline}, containerBackground?: color\|light\|dark\|material:*\|gradient, background?: color, privacySensitive?: boolean, relevance?: {score, duration?}, dataSource?: [{type, bind, ...}], sampleData?: object, timeline?: [{afterSeconds, small?, medium?, large?, extraLarge?, content?}], url?: link}。节点格式为 {type, value?, props?, children?, action?, url?}（也支持扁平属性）。支持的类型：vstack、hstack、zstack、grid、gridRow、text（含 12 种格式模式）、richText、textRun、symbol、image（SF Symbol、远程 https URL、本地路径、data:、asset:）、spacer、divider、containerRelativeShape、accessoryWidgetBackground、date（支持 until/pauseTime/countsDown/showsHours）、gauge（circular/circularCapacity/linear/linearCapacity，渐变着色）、progress、progressview（静态或 timerStart/timerEnd 实时进度条）、chart（line/bar/area/point）、shape（rect/roundedRect/circle/ellipse/capsule/polygon/star）、path（SVG M/L/H/V/Z）、linearGradient、radialGradient、angularGradient、gradientStop、button（script/args、action/payload/opensApp、step/stepInitial/stepMin/stepMax/stepWrap 或 setValue）、toggle（action、isOn）、link（url）。支持 50 多种修饰符（颜色、十六进制色值、light\|dark、foregroundGradient、material:*、glass、backgroundImage、padding、frame、cornerRadius、clipShape、border、shadow、offset、opacity、accessibility、privacySensitive、widgetAccentable、widgetURL、invalidatableContent、id、contentTransition、transition、animation）以及 ${...} JS 绑定表达式。 |
+| `refresh` | object | 否 |  | {script, minutes, args?}：Cove 在后台大约每隔 `minutes` 分钟（至少 15 分钟；具体时机由 iOS 决定，通常会更晚）运行一次该脚本以重新调用 set。 |
+| `variant` | string | 否 |  | 可选的变体标签，用于隔离交互式开关/计数器的状态及操作记录。 |
 
 **返回值**
 
-`string`: 小组件的 id。
+`string`: 该小组件的 id。
 
 **错误**
 
@@ -1324,12 +1636,11 @@ cove call extension.widget.set '{"id": …, "spec": …}'
 
 ```python
 cove.extension.widget.set(id="water", spec={
-    "background": "#E8F4FF",
-    "content": {"type": "vstack", "alignment": "leading", "spacing": 6, "children": [
-        {"type": "symbol", "name": "drop.fill", "size": 24, "color": "blue"},
-        {"type": "text", "text": "5 of 8 glasses", "size": 18, "weight": "bold"},
-        {"type": "progress", "value": 5, "total": 8},
-        {"type": "button", "script": "water/add.py", "title": "+1 glass"},
+    "containerBackground": "#E8F4FF|#0B192C",
+    "small": {"type": "vstack", "props": {"alignment": "leading", "spacing": 6}, "children": [
+        {"type": "image", "value": "drop.fill", "props": {"size": 24, "color": "blue"}},
+        {"type": "text", "value": "${state.cups ?? 5} / 8", "props": {"size": 24, "weight": "bold", "fontDesign": "rounded"}},
+        {"type": "button", "action": "cups", "props": {"step": 1, "stepInitial": 5, "stepMax": 8}, "children": [{"type": "text", "value": "+1"}]},
     ]},
 })
 ```
@@ -1337,23 +1648,143 @@ cove.extension.widget.set(id="water", spec={
 ```js
 await extension.widget.set({
   id: 'water',
-  spec: { content: { type: 'vstack', children: [
-    { type: 'text', text: '5 of 8 glasses', weight: 'bold' },
-    { type: 'progress', value: 5, total: 8 },
+  spec: { small: { type: 'vstack', children: [
+    { type: 'text', value: '5 of 8 glasses', props: { weight: 'bold' } },
+    { type: 'progressview', props: { current: 5, total: 8 } },
   ] } },
   refresh: { script: 'water/update.js', minutes: 60 },
 });
 ```
 
 ```sh
-cove call extension.widget.set '{"id":"hello","spec":{"content":{"type":"text","text":"Hello"}}}'
+cove call extension.widget.set '{"id":"hello","spec":{"small":{"type":"text","value":"Hello"}}}'
+```
+
+<a id="extension.widget.setWidget"></a>
+
+### extension.widget.setWidget
+
+extension.widget.set 的 Mana 兼容别名。省略 id 时默认为 "default"。
+
+**用法**
+
+```python
+cove.extension.widget.set_widget(spec=…, id="default", variant=None, refresh=None)
+```
+
+```js
+await extension.widget.setWidget({ spec, id?, variant?, refresh? })
+```
+
+```sh
+cove call extension.widget.setWidget '{"spec": …}'
+```
+
+**参数**
+
+| 参数 | 类型 | 必填 | 默认值 | 说明 |
+| --- | --- | --- | --- | --- |
+| `spec` | object | 是 |  | 小组件布局配置（格式与 extension.widget.set 相同）。 |
+| `id` | string | 否 | `"default"` | 小组件 id。默认："default"。 |
+| `variant` | string | 否 |  | 用于隔离交互状态和操作路由的可选变体标签。 |
+| `refresh` | object | 否 |  | 可选的后台刷新脚本配置 {script, minutes, args?}。 |
+
+**返回值**
+
+`string`: 存储的小组件 id。
+
+**错误**
+
+- `invalid-input`: 参数缺失、类型错误或值超出允许范围。
+
+任何调用也可能报 `capability-unavailable`、`busy`、`timeout`、`cancelled` 或 `native-error`。[错误](../concepts.md#errors)
+
+**可用场景**
+
+任何位置：Python、Cove Node、终端、“快捷指令”、小组件按钮与刷新脚本、链接。 超过 60 秒会报 `timeout`。
+
+**引入版本**: Cove 2.60
+
+**示例**
+
+```python
+cove.extension.widget.set_widget(spec={"small": {"type": "text", "value": "Hello"}})
+```
+
+```js
+await extension.widget.setWidget({ spec: { small: { type: 'text', value: 'Hello' } } });
+```
+
+```sh
+cove call extension.widget.setWidget '{"spec":{"small":{"type":"text","value":"Hello"}}}'
+```
+
+<a id="extension.widget.setModule"></a>
+
+### extension.widget.setModule
+
+安装编译后的 JavaScript 小组件模块（.widget.tsx 包），通过 JavaScriptCore 在小组件扩展内运行，并提供安全的只读 HTTPS fetch()。
+
+**用法**
+
+```python
+cove.extension.widget.set_module(id=…, code=None, path=None, variant=None)
+```
+
+```js
+await extension.widget.setModule({ id, code?, path?, variant? })
+```
+
+```sh
+cove call extension.widget.setModule '{"id": …}'
+```
+
+**参数**
+
+| 参数 | 类型 | 必填 | 默认值 | 说明 |
+| --- | --- | --- | --- | --- |
+| `id` | string | 是 |  | 小组件 id（1 到 64 个字母、数字、'.'、'_' 或 '-'）。 |
+| `code` | string | 否 |  | 编译后的 JavaScript 包源码，需导出全局 renderWidget(family, context) 或 __widget.default(family, context)。请提供 code 或 path。 |
+| `path` | 路径 | 否 |  | 编译后的 JavaScript 包文件路径。请提供 code 或 path。 |
+| `variant` | string | 否 |  | 用于交互状态的可选变体标签。 |
+
+文件路径可以是绝对路径，也可以相对于程序所在文件夹。
+
+**返回值**
+
+`string`: 存储的小组件 id。
+
+**错误**
+
+- `invalid-input`: 参数缺失、类型错误或值超出允许范围。
+
+任何调用也可能报 `capability-unavailable`、`busy`、`timeout`、`cancelled` 或 `native-error`。[错误](../concepts.md#errors)
+
+**可用场景**
+
+任何位置：Python、Cove Node、终端、“快捷指令”、小组件按钮与刷新脚本、链接。 超过 30 秒会报 `timeout`。
+
+**引入版本**: Cove 2.60
+
+**示例**
+
+```python
+cove.extension.widget.set_module(id="clock", code="function renderWidget(f){return {node:{type:'text',value:new Date().toLocaleTimeString()},privacySensitive:false};}")
+```
+
+```js
+await extension.widget.setModule({ id: 'clock', path: 'dist/clock.widget.js' });
+```
+
+```sh
+cove call extension.widget.setModule '{"id":"clock","code":"function renderWidget(){return {node:{type:\"text\",value:\"Hi\"},privacySensitive:false};}"}'
 ```
 
 <a id="extension.widget.get"></a>
 
 ### extension.widget.get
 
-获取脚本创建的一个小组件及其已保存的布局。布局中的图像指向副本。
+获取你的脚本创建的单个小组件，包含其存储的布局（图片以副本命名）以及是否带有 JS 模块。
 
 **用法**
 
@@ -1373,11 +1804,11 @@ cove call extension.widget.get '{"id": …}'
 
 | 参数 | 类型 | 必填 | 默认值 | 说明 |
 | --- | --- | --- | --- | --- |
-| `id` | string | 是 |  | 小组件的 id。 |
+| `id` | string | 是 |  | 小组件 id。 |
 
 **返回值**
 
-`object 或 null`: { id, spec, updated, refresh?, refreshed? }，找不到该小组件时返回 null。
+`object 或 null`: { id, spec?, hasModule, updated, variant?, refresh?, refreshed? }；不存在该小组件时返回 null。
 
 **错误**
 
@@ -1409,7 +1840,7 @@ cove call extension.widget.get '{"id":"water"}' | jq .spec
 
 ### extension.widget.list
 
-列出脚本创建的小组件。
+你的脚本创建的所有小组件。
 
 **用法**
 
@@ -1431,7 +1862,7 @@ cove call extension.widget.list
 
 **返回值**
 
-`array`: [{ id, updated, refresh?, refreshed? }]，日期为 ISO 8601 文本。
+`array`: [{ id, hasModule, updated, variant?, refresh?, refreshed? }]，日期为 ISO 8601 文本。
 
 **错误**
 
@@ -1462,7 +1893,7 @@ cove call extension.widget.list | jq -r '.[].id'
 
 ### extension.widget.remove
 
-删除小组件的布局及图像。已添加到屏幕上的小组件会提示布局已移除，直到脚本重新设置同一个 id。
+删除小组件的布局、JS 模块、图片、交互状态及排队的动作。已放置的对应小组件会显示已移除，直到脚本再次设置相同 id。
 
 **用法**
 
@@ -1482,11 +1913,11 @@ cove call extension.widget.remove '{"id": …}'
 
 | 参数 | 类型 | 必填 | 默认值 | 说明 |
 | --- | --- | --- | --- | --- |
-| `id` | string | 是 |  | 小组件的 id。 |
+| `id` | string | 是 |  | 小组件 id。 |
 
 **返回值**
 
-`boolean`: 该小组件是否存在。
+`boolean`: 是否存在该小组件。
 
 **错误**
 
@@ -1568,4 +1999,650 @@ await extension.widget.reload();
 
 ```sh
 cove call extension.widget.reload
+```
+
+<a id="extension.widget.reloadKind"></a>
+
+### extension.widget.reloadKind
+
+重新加载指定小组件类型的 WidgetKit 时间线（例如 "CoveScriptWidget" 或 "CoveRecentRuns"）。
+
+**用法**
+
+```python
+cove.extension.widget.reload_kind(kind=…)
+```
+
+```js
+await extension.widget.reloadKind({ kind })
+```
+
+```sh
+cove call extension.widget.reloadKind '{"kind": …}'
+```
+
+**参数**
+
+| 参数 | 类型 | 必填 | 默认值 | 说明 |
+| --- | --- | --- | --- | --- |
+| `kind` | string | 是 |  | 要重新加载的 WidgetKit 类型字符串。 |
+
+**返回值**
+
+无返回内容（null）。
+
+**错误**
+
+- `invalid-input`: 参数缺失、类型错误或值超出允许范围。
+
+任何调用也可能报 `capability-unavailable`、`busy`、`timeout`、`cancelled` 或 `native-error`。[错误](../concepts.md#errors)
+
+**可用场景**
+
+任何位置：Python、Cove Node、终端、“快捷指令”、小组件按钮与刷新脚本、链接。 超过 30 秒会报 `timeout`。
+
+**引入版本**: Cove 2.60
+
+**示例**
+
+```python
+cove.extension.widget.reload_kind(kind="CoveScriptWidget")
+```
+
+```js
+await extension.widget.reloadKind({ kind: 'CoveScriptWidget' });
+```
+
+```sh
+cove call extension.widget.reloadKind '{"kind":"CoveScriptWidget"}'
+```
+
+<a id="extension.widget.getDynamicToggle"></a>
+
+### extension.widget.getDynamicToggle
+
+读取小组件内 Toggle 控件的持久化布尔状态。
+
+**用法**
+
+```python
+cove.extension.widget.get_dynamic_toggle(toggle_id=…, id="default", variant=None)
+```
+
+```js
+await extension.widget.getDynamicToggle({ toggleId, id?, variant? })
+```
+
+```sh
+cove call extension.widget.getDynamicToggle '{"toggleId": …}'
+```
+
+**参数**
+
+| 参数 | 类型 | 必填 | 默认值 | 说明 |
+| --- | --- | --- | --- | --- |
+| `toggleId` (Python `toggle_id`) | string | 是 |  | 该开关的 action / toggleId 键。 |
+| `id` | string | 否 | `"default"` | 小组件 id。默认："default"。 |
+| `variant` | string | 否 |  | 可选的小组件变体。 |
+
+**返回值**
+
+`boolean`: 存储的布尔状态（从未切换过时为 false）。
+
+**错误**
+
+- `invalid-input`: 参数缺失、类型错误或值超出允许范围。
+
+任何调用也可能报 `capability-unavailable`、`busy`、`timeout`、`cancelled` 或 `native-error`。[错误](../concepts.md#errors)
+
+**可用场景**
+
+任何位置：Python、Cove Node、终端、“快捷指令”、小组件按钮与刷新脚本、链接。 超过 30 秒会报 `timeout`。
+
+**引入版本**: Cove 2.60
+
+**示例**
+
+```python
+is_on = cove.extension.widget.get_dynamic_toggle(id="habits", toggle_id="meditate")
+```
+
+```js
+const isOn = await extension.widget.getDynamicToggle({ id: 'habits', toggleId: 'meditate' });
+```
+
+```sh
+cove call extension.widget.getDynamicToggle '{"id":"habits","toggleId":"meditate"}'
+```
+
+<a id="extension.widget.setDynamicToggle"></a>
+
+### extension.widget.setDynamicToggle
+
+设置小组件内 Toggle 控件的持久化布尔状态并重新加载小组件。
+
+**用法**
+
+```python
+cove.extension.widget.set_dynamic_toggle(toggle_id=…, value=…, id="default", variant=None)
+```
+
+```js
+await extension.widget.setDynamicToggle({ toggleId, value, id?, variant? })
+```
+
+```sh
+cove call extension.widget.setDynamicToggle '{"toggleId": …, "value": …}'
+```
+
+**参数**
+
+| 参数 | 类型 | 必填 | 默认值 | 说明 |
+| --- | --- | --- | --- | --- |
+| `toggleId` (Python `toggle_id`) | string | 是 |  | 该开关的 action / toggleId 键。 |
+| `value` | boolean | 是 |  | 新的布尔状态。 |
+| `id` | string | 否 | `"default"` | 小组件 id。默认："default"。 |
+| `variant` | string | 否 |  | 可选的小组件变体。 |
+
+**返回值**
+
+无返回内容（null）。
+
+**错误**
+
+- `invalid-input`: 参数缺失、类型错误或值超出允许范围。
+
+任何调用也可能报 `capability-unavailable`、`busy`、`timeout`、`cancelled` 或 `native-error`。[错误](../concepts.md#errors)
+
+**可用场景**
+
+任何位置：Python、Cove Node、终端、“快捷指令”、小组件按钮与刷新脚本、链接。 超过 30 秒会报 `timeout`。
+
+**引入版本**: Cove 2.60
+
+**示例**
+
+```python
+cove.extension.widget.set_dynamic_toggle(id="habits", toggle_id="meditate", value=True)
+```
+
+```js
+await extension.widget.setDynamicToggle({ id: 'habits', toggleId: 'meditate', value: true });
+```
+
+```sh
+cove call extension.widget.setDynamicToggle '{"id":"habits","toggleId":"meditate","value":true}'
+```
+
+<a id="extension.widget.getDynamicCounter"></a>
+
+### extension.widget.getDynamicCounter
+
+读取小组件内 Stepper / Cycle / Segment 控件的持久化数值状态。
+
+**用法**
+
+```python
+cove.extension.widget.get_dynamic_counter(action_id=…, id="default", variant=None)
+```
+
+```js
+await extension.widget.getDynamicCounter({ actionId, id?, variant? })
+```
+
+```sh
+cove call extension.widget.getDynamicCounter '{"actionId": …}'
+```
+
+**参数**
+
+| 参数 | 类型 | 必填 | 默认值 | 说明 |
+| --- | --- | --- | --- | --- |
+| `actionId` (Python `action_id`) | string | 是 |  | 该计数器的 actionId 键。 |
+| `id` | string | 否 | `"default"` | 小组件 id。默认："default"。 |
+| `variant` | string | 否 |  | 可选的小组件变体。 |
+
+**返回值**
+
+`number`: 存储的计数器数值（未操作过时为 0）。
+
+**错误**
+
+- `invalid-input`: 参数缺失、类型错误或值超出允许范围。
+
+任何调用也可能报 `capability-unavailable`、`busy`、`timeout`、`cancelled` 或 `native-error`。[错误](../concepts.md#errors)
+
+**可用场景**
+
+任何位置：Python、Cove Node、终端、“快捷指令”、小组件按钮与刷新脚本、链接。 超过 30 秒会报 `timeout`。
+
+**引入版本**: Cove 2.60
+
+**示例**
+
+```python
+cups = cove.extension.widget.get_dynamic_counter(id="water", action_id="cups")
+```
+
+```js
+const cups = await extension.widget.getDynamicCounter({ id: 'water', actionId: 'cups' });
+```
+
+```sh
+cove call extension.widget.getDynamicCounter '{"id":"water","actionId":"cups"}'
+```
+
+<a id="extension.widget.setDynamicCounter"></a>
+
+### extension.widget.setDynamicCounter
+
+设置小组件内 Stepper / Cycle / Segment 控件的持久化数值状态并重新加载小组件。
+
+**用法**
+
+```python
+cove.extension.widget.set_dynamic_counter(action_id=…, value=…, id="default", variant=None)
+```
+
+```js
+await extension.widget.setDynamicCounter({ actionId, value, id?, variant? })
+```
+
+```sh
+cove call extension.widget.setDynamicCounter '{"actionId": …, "value": …}'
+```
+
+**参数**
+
+| 参数 | 类型 | 必填 | 默认值 | 说明 |
+| --- | --- | --- | --- | --- |
+| `actionId` (Python `action_id`) | string | 是 |  | 该计数器的 actionId 键。 |
+| `value` | number | 是 |  | 新的有限数值。 |
+| `id` | string | 否 | `"default"` | 小组件 id。默认："default"。 |
+| `variant` | string | 否 |  | 可选的小组件变体。 |
+
+**返回值**
+
+无返回内容（null）。
+
+**错误**
+
+- `invalid-input`: 参数缺失、类型错误或值超出允许范围。
+
+任何调用也可能报 `capability-unavailable`、`busy`、`timeout`、`cancelled` 或 `native-error`。[错误](../concepts.md#errors)
+
+**可用场景**
+
+任何位置：Python、Cove Node、终端、“快捷指令”、小组件按钮与刷新脚本、链接。 超过 30 秒会报 `timeout`。
+
+**引入版本**: Cove 2.60
+
+**示例**
+
+```python
+cove.extension.widget.set_dynamic_counter(id="water", action_id="cups", value=6)
+```
+
+```js
+await extension.widget.setDynamicCounter({ id: 'water', actionId: 'cups', value: 6 });
+```
+
+```sh
+cove call extension.widget.setDynamicCounter '{"id":"water","actionId":"cups","value":6}'
+```
+
+<a id="extension.widget.getActions"></a>
+
+### extension.widget.getActions
+
+按从早到晚的顺序返回小组件和实时活动记录的排队交互事件（按钮、开关、计数器轻点）。
+
+**用法**
+
+```python
+cove.extension.widget.get_actions(id=None, variant=None, clear=False)
+```
+
+```js
+await extension.widget.getActions({ id?, variant?, clear? })
+```
+
+```sh
+cove call extension.widget.getActions ['{…}']
+```
+
+**参数**
+
+| 参数 | 类型 | 必填 | 默认值 | 说明 |
+| --- | --- | --- | --- | --- |
+| `id` | string | 否 |  | 仅筛选来自该小组件 id 的操作。 |
+| `variant` | string | 否 |  | 仅筛选来自该变体的操作。 |
+| `clear` | boolean | 否 | `false` | 从队列中移除已返回的操作。 |
+
+**返回值**
+
+`array`: [{ id, widgetId, actionId, payload?, variant, timestamp, opensApp }]。
+
+**错误**
+
+- `invalid-input`: 参数缺失、类型错误或值超出允许范围。
+
+任何调用也可能报 `capability-unavailable`、`busy`、`timeout`、`cancelled` 或 `native-error`。[错误](../concepts.md#errors)
+
+**可用场景**
+
+任何位置：Python、Cove Node、终端、“快捷指令”、小组件按钮与刷新脚本、链接。 超过 30 秒会报 `timeout`。
+
+**引入版本**: Cove 2.60
+
+**示例**
+
+```python
+actions = cove.extension.widget.get_actions(id="water", clear=True)
+```
+
+```js
+const actions = await extension.widget.getActions({ id: 'water', clear: true });
+```
+
+```sh
+cove call extension.widget.getActions '{"id":"water","clear":true}'
+```
+
+<a id="extension.widget.waitAction"></a>
+
+### extension.widget.waitAction
+
+等待小组件或实时活动的下一次交互轻点并将其从队列弹出，超时则返回 null。
+
+**用法**
+
+```python
+cove.extension.widget.wait_action(id=None, variant=None, timeout=30)
+```
+
+```js
+await extension.widget.waitAction({ id?, variant?, timeout? })
+```
+
+```sh
+cove call extension.widget.waitAction ['{…}']
+```
+
+**参数**
+
+| 参数 | 类型 | 必填 | 默认值 | 说明 |
+| --- | --- | --- | --- | --- |
+| `id` | string | 否 |  | 仅等待来自该小组件 id 的操作。 |
+| `variant` | string | 否 |  | 仅等待来自该变体的操作。 |
+| `timeout` | number | 否 | `30` | 最长等待秒数（最高 300）。默认：30。 |
+
+**返回值**
+
+`object 或 null`: { id, widgetId, actionId, payload?, variant, timestamp, opensApp }；超时返回 null。
+
+**错误**
+
+- `invalid-input`: 参数缺失、类型错误或值超出允许范围。
+
+任何调用也可能报 `capability-unavailable`、`busy`、`timeout`、`cancelled` 或 `native-error`。[错误](../concepts.md#errors)
+
+**可用场景**
+
+任何位置：Python、Cove Node、终端、“快捷指令”、小组件按钮与刷新脚本、链接。 超过 310 秒会报 `timeout`。
+
+**引入版本**: Cove 2.60
+
+**示例**
+
+```python
+evt = cove.extension.widget.wait_action(id="water", timeout=15)
+```
+
+```js
+const evt = await extension.widget.waitAction({ id: 'water', timeout: 15 });
+```
+
+```sh
+cove call extension.widget.waitAction '{"id":"water","timeout":15}'
+```
+
+<a id="extension.widget.startLiveActivity"></a>
+
+### extension.widget.startLiveActivity
+
+extension.liveActivity.start 的 Mana 兼容别名。使用 8 区域声明式节点树（spec）或轻量标量字段启动实时活动。
+
+**用法**
+
+```python
+cove.extension.widget.start_live_activity(spec=None, layout_json=None, name=None, title=None, detail=None, progress=None, icon=None, color=None, end_date=None, background_tint=None, stale_seconds=None)
+```
+
+```js
+await extension.widget.startLiveActivity({ spec?, layoutJSON?, name?, title?, detail?, progress?, icon?, color?, endDate?, backgroundTint?, staleSeconds? })
+```
+
+```sh
+cove call extension.widget.startLiveActivity ['{…}']
+```
+
+**参数**
+
+| 参数 | 类型 | 必填 | 默认值 | 说明 |
+| --- | --- | --- | --- | --- |
+| `spec` | object | 否 |  | 8 区域实时活动布局：{lockScreen?, expandedLeading?, expandedTrailing?, expandedCenter?, expandedBottom?, compactLeading?, compactTrailing?, minimal?, backgroundTint?, staleSeconds?}。 |
+| `layoutJSON` (Python `layout_json`) | string | 否 |  | 8 区域布局预序列化的 JSON 字符串。 |
+| `name` | string | 否 |  | 可选的活动名称 / widgetId，用于路由交互按钮的轻点事件。 |
+| `title` | string | 否 |  | 未使用 8 区域 spec 时的备用标题。 |
+| `detail` | string | 否 |  | 备用说明文字。 |
+| `progress` | number | 否 |  | 备用进度条数值（0 到 1）。 |
+| `icon` | string | 否 |  | 备用 SF Symbol 名称。 |
+| `color` | string | 否 |  | 备用色调。 |
+| `endDate` (Python `end_date`) | string | 否 |  | 备用倒计时结束日期（ISO 8601）。 |
+| `backgroundTint` (Python `background_tint`) | string | 否 |  | 锁定屏幕背景色调。 |
+| `staleSeconds` (Python `stale_seconds`) | number | 否 |  | iOS 将该实时活动标记为过时所需的秒数。 |
+
+**返回值**
+
+`string`: 实时活动 id。
+
+**错误**
+
+- `invalid-input`: 参数缺失、类型错误或值超出允许范围。
+- `needs-foreground`: Cove 未在前台，例如通过小组件按钮或在后台运行的快捷指令调用时。
+
+任何调用也可能报 `capability-unavailable`、`busy`、`timeout`、`cancelled` 或 `native-error`。[错误](../concepts.md#errors)
+
+**可用场景**
+
+只能在 Cove 位于前台时使用。小组件按钮、小组件刷新脚本和后台快捷指令无法调用。 超过 30 秒会报 `timeout`。
+
+**引入版本**: Cove 2.60
+
+**示例**
+
+```python
+la = cove.extension.widget.start_live_activity(name="timer", spec={"lockScreen": {"type": "text", "value": "Focus 25:00"}, "backgroundTint": "#111827"})
+```
+
+```js
+const id = await extension.widget.startLiveActivity({ name: 'timer', spec: { lockScreen: { type: 'text', value: 'Focus 25:00' }, backgroundTint: '#111827' } });
+```
+
+```sh
+cove call extension.widget.startLiveActivity '{"spec":{"lockScreen":{"type":"text","value":"Focus"}}}'
+```
+
+<a id="extension.widget.updateLiveActivity"></a>
+
+### extension.widget.updateLiveActivity
+
+extension.liveActivity.update 的 Mana 兼容别名。将更新后的 8 区域布局字段或标量值部分合并到正在运行的实时活动中。
+
+**用法**
+
+```python
+cove.extension.widget.update_live_activity(id=…, spec=None, layout_json=None, background_tint=None, stale_seconds=None, alert=None)
+```
+
+```js
+await extension.widget.updateLiveActivity({ id, spec?, layoutJSON?, backgroundTint?, staleSeconds?, alert? })
+```
+
+```sh
+cove call extension.widget.updateLiveActivity '{"id": …}'
+```
+
+**参数**
+
+| 参数 | 类型 | 必填 | 默认值 | 说明 |
+| --- | --- | --- | --- | --- |
+| `id` | string | 是 |  | 实时活动 id。 |
+| `spec` | object | 否 |  | 要合并到当前布局上的部分或完整 8 区域布局。 |
+| `layoutJSON` (Python `layout_json`) | string | 否 |  | 8 区域布局预序列化的 JSON 字符串。 |
+| `backgroundTint` (Python `background_tint`) | string | 否 |  | 更新后的锁定屏幕背景色调。 |
+| `staleSeconds` (Python `stale_seconds`) | number | 否 |  | 更新后的过时超时秒数。 |
+| `alert` | object | 否 |  | 随更新一同发送的可选提醒横幅 {title, body}。 |
+
+**返回值**
+
+无返回内容（null）。
+
+**错误**
+
+- `invalid-input`: 参数缺失、类型错误或值超出允许范围。
+
+任何调用也可能报 `capability-unavailable`、`busy`、`timeout`、`cancelled` 或 `native-error`。[错误](../concepts.md#errors)
+
+**可用场景**
+
+任何位置：Python、Cove Node、终端、“快捷指令”、小组件按钮与刷新脚本、链接。 超过 30 秒会报 `timeout`。
+
+**引入版本**: Cove 2.60
+
+**示例**
+
+```python
+cove.extension.widget.update_live_activity(id=la, spec={"expandedBottom": {"type": "progressview", "props": {"current": 50, "total": 100}}})
+```
+
+```js
+await extension.widget.updateLiveActivity({ id, spec: { expandedBottom: { type: 'progressview', props: { current: 50, total: 100 } } } });
+```
+
+```sh
+cove call extension.widget.updateLiveActivity '{"id":"<id>","spec":{"compactTrailing":{"type":"text","value":"50%"}}}'
+```
+
+<a id="extension.widget.endLiveActivity"></a>
+
+### extension.widget.endLiveActivity
+
+extension.liveActivity.end 的 Mana 兼容别名。按 id 结束单个实时活动（省略 id 时结束所有正在运行的脚本实时活动），可选附带完成提醒。
+
+**用法**
+
+```python
+cove.extension.widget.end_live_activity(id=None, detail=None, dismiss="after", dismiss_after=None, alert=None)
+```
+
+```js
+await extension.widget.endLiveActivity({ id?, detail?, dismiss?, dismissAfter?, alert? })
+```
+
+```sh
+cove call extension.widget.endLiveActivity ['{…}']
+```
+
+**参数**
+
+| 参数 | 类型 | 必填 | 默认值 | 说明 |
+| --- | --- | --- | --- | --- |
+| `id` | string | 否 |  | 要结束的实时活动 id；省略则结束所有正在运行的脚本实时活动。 |
+| `detail` | string | 否 |  | 可选的最后一行说明文字。 |
+| `dismiss` | string | 否 | `"after"` | now 会立即移除；after 会让 iOS 在锁定屏幕上短暂保留。 可选值为 `now`, `after`。 |
+| `dismissAfter` (Python `dismiss_after`) | number | 否 |  | 在移除前保留已结束活动的自定义秒数。 |
+| `alert` | object | 否 |  | 结束时显示的可选完成提醒 {title, body}。 |
+
+**返回值**
+
+无返回内容（null）。
+
+**错误**
+
+- `invalid-input`: 参数缺失、类型错误或值超出允许范围。
+
+任何调用也可能报 `capability-unavailable`、`busy`、`timeout`、`cancelled` 或 `native-error`。[错误](../concepts.md#errors)
+
+**可用场景**
+
+任何位置：Python、Cove Node、终端、“快捷指令”、小组件按钮与刷新脚本、链接。 超过 30 秒会报 `timeout`。
+
+**引入版本**: Cove 2.60
+
+**示例**
+
+```python
+cove.extension.widget.end_live_activity(id=la, dismiss="now", alert={"title": "Done", "body": "Timer finished"})
+```
+
+```js
+await extension.widget.endLiveActivity({ id, dismiss: 'now', alert: { title: 'Done', body: 'Timer finished' } });
+```
+
+```sh
+cove call extension.widget.endLiveActivity '{"id":"<id>","dismiss":"now"}'
+```
+
+<a id="extension.widget.listActivities"></a>
+
+### extension.widget.listActivities
+
+extension.liveActivity.list 的 Mana 兼容别名。列出正在运行的脚本实时活动。
+
+**用法**
+
+```python
+cove.extension.widget.list_activities()
+```
+
+```js
+await extension.widget.listActivities()
+```
+
+```sh
+cove call extension.widget.listActivities
+```
+
+**参数**
+
+无参数。
+
+**返回值**
+
+`array`: [{ id, name?, state, isStale, title, detail?, progress?, icon?, color?, endDate?, backgroundTint?, hasLayout }]。
+
+**错误**
+
+任何调用也可能报 `capability-unavailable`、`busy`、`timeout`、`cancelled` 或 `native-error`。[错误](../concepts.md#errors)
+
+**可用场景**
+
+任何位置：Python、Cove Node、终端、“快捷指令”、小组件按钮与刷新脚本、链接。 超过 30 秒会报 `timeout`。
+
+**引入版本**: Cove 2.60
+
+**示例**
+
+```python
+print(cove.extension.widget.list_activities())
+```
+
+```js
+console.log(await extension.widget.listActivities());
+```
+
+```sh
+cove call extension.widget.listActivities | jq .
 ```

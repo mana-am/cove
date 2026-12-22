@@ -62,7 +62,7 @@ Save it as `Scripts/agenda.mjs`.
 import { pim, extension } from 'cove';
 
 const today = new Date();
-const day = (d) => d.toISOString().slice(0, 10);
+const day = (d) => d.toLocaleDateString('en-CA'); // YYYY-MM-DD, local time
 const tomorrow = new Date(today.getTime() + 24 * 60 * 60 * 1000);
 
 const events = await pim.calendar.getEvents({ startDate: day(today), endDate: day(tomorrow) });
@@ -80,8 +80,6 @@ await extension.notification.send({ title, body, id: 'morning-agenda' });
 console.log(title);
 console.log(body);
 ```
-
-`toISOString()` gives the date in UTC. Close to midnight that can be a different day than yours; build the date from `getFullYear()`, `getMonth()` and `getDate()` if that matters to you.
 
 ## Run it once in Cove
 

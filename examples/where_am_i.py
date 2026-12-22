@@ -12,8 +12,6 @@ if not cove.pim.location.request_permission():
 try:
     here = cove.pim.location.get_current(accuracy="hundredMeters")
 except cove.CoveError as error:
-    if error.code not in ("needs-foreground", "capability-unavailable", "timeout", "native-error"):
-        raise
     print(f"No location right now ({error.code}): {error}")
     sys.exit(0)
 
@@ -27,14 +25,10 @@ try:
     for cafe in cove.pim.map.search(query="coffee", latitude=latitude, longitude=longitude, limit=3):
         print(f"  ☕ {cafe['name']}, {cafe['distance']:.0f} m away")
 except cove.CoveError as error:
-    if error.code not in ("native-error", "timeout"):
-        raise
-    print(f"Apple Maps did not answer (offline?): {error}")
+    print(f"Apple Maps did not answer ({error.code}): {error}")
 
 try:
     weather = cove.pim.weather.get_current(latitude=latitude, longitude=longitude)
     print(f"Weather: {weather['description']}, {weather['temperature']:.0f} °C ({weather['attribution']['serviceName']})")
 except cove.CoveError as error:
-    if error.code not in ("capability-unavailable", "native-error", "timeout"):
-        raise
     print(f"No weather here ({error.code}): {error}")

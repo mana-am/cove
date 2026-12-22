@@ -16,7 +16,7 @@ This repository is Cove's **public developer, AI-agent, and community repository
 
 ## Install the Official Agent Skill
 
-Give Claude Code, Codex, Cursor, Cline, Windsurf, or Antigravity full knowledge of all 194+ Cove SDK device APIs (Home Screen TSX/Python widgets, Apple Health, Photos, Vision OCR, Calendar, Reminders, Shortcuts, Safari scripts, and on-device Apple Foundation Models):
+Give Claude Code, Codex, Cursor, Cline, Windsurf, or Antigravity full knowledge of all 280+ Cove SDK device APIs (Home Screen TSX/Python widgets, Apple Health, Photos, Vision OCR, Calendar, Reminders, Shortcuts, Safari scripts, and on-device Apple Foundation Models):
 
 ```bash
 npx skills add https://github.com/mana-am/cove --skill cove-sdk
@@ -37,7 +37,7 @@ Direct machine-readable endpoints on `coveide.app`:
 | --- | --- |
 | [`SKILL.md`](./SKILL.md) & [`skills/cove-sdk/`](./skills/cove-sdk/) | Official `cove-sdk` AI agent skill, complete method index (`INDEX.md`), and per-namespace reference guides. |
 | [`AGENTS.md`](./AGENTS.md) | Drop-in instructions for AI coding agents working on Cove scripts. |
-| [`docs/en/`](./docs/en/) & [`docs/zh-Hans/`](./docs/zh-Hans/) | Cove SDK guides, quickstarts, troubleshooting, Scriptable/Pythonista migration guides, and `apple_fm_sdk` docs. |
+| [`docs/`](./docs/) ([English](./docs/en/README.md), [简体中文](./docs/zh-Hans/README.md), [77 languages](./docs/README.md)) | Cove SDK guides, quickstarts, troubleshooting, Scriptable/Pythonista migration guides, and `apple_fm_sdk` docs. |
 | [`examples/`](./examples/) | Ready-to-run Python, Node.js (`.mjs`), TSX widget (`water_widget.tsx`), Shortcuts (`.sh`), Safari, and Share Sheet scripts. |
 | [Issues](https://github.com/mana-am/cove/issues) | Public bug reports, feature requests, and Open VSX / `.vsix` extension compatibility feedback. |
 
@@ -52,6 +52,12 @@ Found a bug in the editor, Linux terminal, Python/Node runtime, Cove SDK, or an 
   - **Feature Request**: tell us what workflow you want to run on iPad or iPhone.
   - **Extension Compatibility**: report Open VSX or `.vsix` extensions you tested in Cove.
 - **Billing or private inquiries**: hi@mana.am
+
+---
+
+## License
+
+The skill, docs and examples in this repository are under the [MIT License](./LICENSE). It covers only the files here: the Cove app and the Cove SDK's own code are not part of this repository.
 
 ---
 

@@ -97,7 +97,7 @@ import { extension } from 'cove';
 
 const GOAL = 8;
 const STATE = new URL('./count.json', import.meta.url);
-const today = () => new Date().toISOString().slice(0, 10);
+const today = () => new Date().toLocaleDateString('en-CA'); // YYYY-MM-DD, local time
 
 export function load() {
   let state = {};
@@ -160,7 +160,7 @@ import { extension, VStack, Symbol, Text, Progress, Button } from 'cove';
 
 const GOAL = 8;
 const STATE = new URL('./count.json', import.meta.url);
-const today = () => new Date().toISOString().slice(0, 10);
+const today = () => new Date().toLocaleDateString('en-CA'); // YYYY-MM-DD, local time
 
 export type State = { day: string; glasses: number };
 
@@ -232,11 +232,11 @@ Script paths in a layout (`script` of a button, `refresh`) are relative to Cove'
 
 ## Layout basics
 
-A node is `{"type": ..., ...}` with `children` for stacks. Types: `vstack`, `hstack`, `zstack`, `text`, `symbol` (an SF Symbol name), `image` (a file path; Cove copies and shrinks it), `spacer`, `divider`, `date` (a live countdown or relative time), `gauge`, `progress`, `button` and `link`. Every node takes `padding`, `frame`, `background`, `cornerRadius`, `opacity` and `foreground`. Colors are `#RRGGBB` or names such as `blue`, `secondary` or `accent`; a list of colors is a gradient.
+A node is `{"type": ..., ...}` with `children` for stacks. In addition to core nodes (`vstack`, `hstack`, `zstack`, `text`, `symbol`, `image`, `spacer`, `divider`, `date`, `gauge`, `progress`, `button`, `link`), Cove's SwiftUI widget renderer supports 28 components—including `Container`, `Grid`, `LazyVGrid`, shapes (`Circle`, `Rectangle`, `RoundedRectangle`, `Capsule`), gradients (`LinearGradient`, `AngularGradient`, `RadialGradient`), and charts (`BarChart`, `LineChart`, `AreaChart`, `PieChart`, `Chart`). Every node takes `padding`, `frame`, `background`, `cornerRadius`, `opacity` and `foreground`. Colors are `#RRGGBB` or names such as `blue`, `secondary` or `accent`; a list of colors is a gradient.
 
-In JSX the types are components with the same props: `VStack`, `HStack`, `ZStack`, `Text`, `Symbol`, `Image`, `Spacer`, `Divider`, `DateText` (for `date`), `Gauge`, `Progress`, `Button` and `Link`.
+In JSX, import any of the 28 components from `'cove'` or `'@mana-sdk/widget'` (files named `*.widget.tsx` enable widget JSX automatically). You can also use `DataSource` builders (`calendar`, `reminders`, `weather`, `health`, `location`, `battery`, `network`, `contacts`, `clipboard`, `deviceInfo`, `storage`, `keychain`, `appGroup`, `fetch`, `static`, `timer`) and `validateWidgetSpec`.
 
-For different sizes, give `families`: `{"systemSmall": node, "systemMedium": node, "accessoryRectangular": node, ...}`. A size without its own node uses `content`. The full list is in [extension.widget.set](../reference/extension.md#extension.widget.set).
+For different sizes, pass `small`, `medium`, `large`, and `containerBackground` on `spec` (or `families`: `{"systemSmall": node, "systemMedium": node, "accessoryRectangular": node, ...}`). A size without its own node uses `content`. The full list is in [extension.widget.set](../reference/extension.md#extension.widget.set).
 
 ## Limits
 
@@ -253,7 +253,8 @@ For different sizes, give `families`: `{"systemSmall": node, "systemMedium": nod
 
 ## Next steps
 
-- A one-file version: `widget_counter.py` in the `cove-sdk` folder of Cove's Examples, a counter whose +1 button runs the same script; `water_widget.tsx` there is this widget in one TSX file. `countdown.mjs` shows a Live Activity.
+- Multi-size dashboard & one-file examples: see `dashboard.widget.tsx` (gradients, `Gauge`, `BarChart`, `small` + `medium` layouts), `widget_counter.py`, `water_widget.tsx`, and `countdown.mjs` (Live Activity) in the `cove-sdk` folder of Cove's Examples.
+- Build a full-screen interactive app alongside your widget: see [Interactive React Web Apps](web-apps.md).
 - List and remove widgets: [extension.widget.list](../reference/extension.md#extension.widget.list) and [extension.widget.remove](../reference/extension.md#extension.widget.remove).
 - Remind yourself to drink with a daily notification: see [Your day in one morning notification](morning-agenda.md).
 - More about running without a window: [Concepts](../concepts.md).

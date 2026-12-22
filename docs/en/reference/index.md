@@ -9,16 +9,17 @@ Every method of the Cove SDK, by namespace. The reference is made from the same 
 | Namespace | Description | Methods |
 | --- | --- | --- |
 | [`ai`](ai.md) | On-device AI and translation | 14 |
-| [`app`](app.md) | Cove itself: capabilities and terminal access | 3 |
+| [`app`](app.md) | Cove itself: capabilities and terminal access | 10 |
 | [`communication`](communication.md) | Mail, messages and phone calls | 3 |
 | [`data`](data.md) | Clipboard, Keychain, files and iCloud | 26 |
-| [`device`](device.md) | Device info, haptics, sensors, links and sharing | 31 |
-| [`extension`](extension.md) | Notifications, widgets, Live Activities, Spotlight, Safari and the share sheet | 26 |
-| [`media`](media.md) | Photos, camera, scanning, speech and audio | 29 |
-| [`pim`](pim.md) | Calendar, reminders, contacts, location and more | 48 |
+| [`device`](device.md) | Device info, haptics, sensors, links and sharing | 41 |
+| [`extension`](extension.md) | Notifications, widgets, Live Activities, Spotlight, Safari and the share sheet | 44 |
+| [`media`](media.md) | Photos, camera, scanning, speech and audio | 55 |
+| [`pim`](pim.md) | Calendar, reminders, contacts, location and more | 61 |
 | [`shortcuts`](shortcuts.md) | Shortcuts input, output and running shortcuts | 4 |
-| [`ui`](ui.md) | Dialogs, lists, pickers and sheets | 7 |
-| [`web`](web.md) | Web pages loaded out of sight | 3 |
+| [`ui`](ui.md) | Dialogs, lists, pickers, sheets and web apps | 13 |
+| [`vision`](vision.md) | Live camera hand, body, face, segmentation and beauty effects | 7 |
+| [`web`](web.md) | Web pages loaded out of sight | 4 |
 
 ## Short names
 
@@ -51,6 +52,13 @@ The most used methods also have a short name in Python and Node.
 - [`app.capabilities.get`](app.md#app.capabilities.get): What this device and this way of running can use: the SDK version, the system version and, for every method, whether it can be used here and why not.
 - [`app.terminalAccess.list`](app.md#app.terminalAccess.list): What programs in Cove's terminal may use: for each kind of personal data (calendar, contacts, location, ...), whether the user allowed it. Programs in Cove Python and Cove Node (python3, node, the Run button) do not need this; only other Linux programs do.
 - [`app.terminalAccess.reset`](app.md#app.terminalAccess.reset): Forgets the user's answers about terminal programs, so the next terminal program that needs personal data asks again.
+- [`app.permission.check`](app.md#app.permission.check): Silently checks the system authorization status for a permission without showing a prompt.
+- [`app.permission.request`](app.md#app.permission.request): Requests a system permission (showing the system dialog the first time) and returns whether access is granted.
+- [`app.permission.clear`](app.md#app.permission.clear): Clears cached terminal-program access approvals (one permission group or all).
+- [`app.visibility.getState`](app.md#app.visibility.getState): Whether Cove is currently visible on screen and its application state.
+- [`app.lifecycle.waitEvent`](app.md#app.lifecycle.waitEvent): Waits for the next foreground or background transition of Cove, or returns null on timeout.
+- [`app.deepLink.getLast`](app.md#app.deepLink.getLast): The most recent external URL that opened Cove, or null if none has been recorded.
+- [`app.deepLink.waitOpen`](app.md#app.deepLink.waitOpen): Waits for the next inbound deep link opened in Cove, or returns null on timeout.
 
 ## communication
 
@@ -89,7 +97,7 @@ The most used methods also have a short name in Python and Node.
 
 ## device
 
-- [`device.deviceInfo.getInfo`](device.md#device.deviceInfo.getInfo): The device: model, system version, battery, Low Power Mode, dark mode, screen size, language and time zone.
+- [`device.deviceInfo.getInfo`](device.md#device.deviceInfo.getInfo): The device: name, model, system version, battery, Low Power Mode, dark mode, accessibility, performance tier, screen size, language and time zone.
 - [`device.haptics.impact`](device.md#device.haptics.impact): A tap you can feel.
 - [`device.haptics.notification`](device.md#device.haptics.notification): The vibration the system uses for a success, a warning or an error.
 - [`device.haptics.selection`](device.md#device.haptics.selection): The light tick the system uses when a selection changes.
@@ -99,12 +107,21 @@ The most used methods also have a short name in Python and Node.
 - [`device.screen.getOrientation`](device.md#device.screen.getOrientation): Which way Cove's window is turned.
 - [`device.motion.isAvailable`](device.md#device.motion.isAvailable): Whether this device has a motion sensor.
 - [`device.motion.read`](device.md#device.motion.read): Records a motion sensor for a while and returns the samples. altitude asks for Motion & Fitness access the first time.
+- [`device.motion.waitShake`](device.md#device.motion.waitShake): Waits until the user physically shakes the device (using debounced accelerometer peaks), or returns null on timeout.
+- [`device.magnetometer.isAvailable`](device.md#device.magnetometer.isAvailable): Whether this device has a magnetometer sensor.
+- [`device.magnetometer.read`](device.md#device.magnetometer.read): Records magnetic field samples from the magnetometer for a short duration.
+- [`device.volume.get`](device.md#device.volume.get): The current system output volume, from 0 to 1.
+- [`device.volume.waitChange`](device.md#device.volume.waitChange): Waits for the next change to the system output volume (e.g., pressing a hardware volume button), or returns null on timeout.
+- [`device.microphone.start`](device.md#device.microphone.start): Starts a real-time microphone analyser that computes RMS loudness and normalized FFT frequency bins on device (never saves raw audio). Automatically stops on idle timeout, backgrounding, or Ctrl+C.
+- [`device.microphone.next`](device.md#device.microphone.next): Waits for the next real-time loudness and FFT spectrum frame from an active device.microphone.start() session. Cancelling (Ctrl+C) stops the microphone.
+- [`device.microphone.stop`](device.md#device.microphone.stop): Stops the active microphone analyser session and releases the audio session.
 - [`device.motion.pedometer.query`](device.md#device.motion.pedometer.query): Steps, distance and floors the device counted in a time span (up to the last 7 days). Asks for Motion & Fitness access the first time.
 - [`device.compass.isAvailable`](device.md#device.compass.isAvailable): Whether this device has a compass.
 - [`device.compass.getHeading`](device.md#device.compass.getHeading): Which way the top of the device points. Needs no permission.
 - [`device.torch.isAvailable`](device.md#device.torch.isAvailable): Whether this device has a flashlight.
 - [`device.torch.on`](device.md#device.torch.on): Turns the flashlight on.
 - [`device.torch.off`](device.md#device.torch.off): Turns the flashlight off.
+- [`device.torch.toggle`](device.md#device.torch.toggle): Toggles the flashlight on or off and returns its new state.
 - [`device.network.getStatus`](device.md#device.network.getStatus): Whether the device is online, and how.
 - [`device.locale.getAll`](device.md#device.locale.getAll): The user's language and region settings.
 - [`device.haptics.playPattern`](device.md#device.haptics.playPattern): Plays a pattern of taps and buzzes (Core Haptics). iPhone only.
@@ -119,6 +136,7 @@ The most used methods also have a short name in Python and Node.
 - [`device.linking.canOpenURL`](device.md#device.linking.canOpenURL): Whether an app on this device can open a link. Only common schemes can be checked (https, mailto, tel, sms, maps, shortcuts and a list of popular apps); for any other scheme the answer is false, but openURL still works.
 - [`device.linking.openInApp`](device.md#device.linking.openInApp): Shows a web page in a Safari page inside Cove and waits until the user closes it.
 - [`device.linking.callback`](device.md#device.linking.callback): Calls another app with x-callback-url and waits for its answer. Cove adds x-success, x-error and x-cancel links that bring the user back to Cove, opens the link, and returns when the other app opens one of them.
+- [`device.linking.openSettings`](device.md#device.linking.openSettings): Opens Cove's page in the system Settings app.
 - [`device.shareSheet.share`](device.md#device.shareSheet.share): Shows the system share sheet with text, a link and files, and waits until the user picks something or closes it.
 
 ## extension
@@ -134,21 +152,39 @@ The most used methods also have a short name in Python and Node.
 - [`extension.notification.removeAll`](extension.md#extension.notification.removeAll): Cancels every notification your scripts scheduled and removes the shown ones. Cove's own notifications stay.
 - [`extension.spotlight.indexItem`](extension.md#extension.spotlight.indexItem): Adds an item to the system search (Spotlight), or updates it. Tapping it in search opens its url, or its file in Cove.
 - [`extension.spotlight.removeItem`](extension.md#extension.spotlight.removeItem): Removes an item your scripts added to the system search.
+- [`extension.spotlight.removeDomain`](extension.md#extension.spotlight.removeDomain): Removes all Spotlight items your scripts indexed under a given domain.
 - [`extension.spotlight.removeAll`](extension.md#extension.spotlight.removeAll): Removes every item your scripts added to the system search.
 - [`extension.spotlight.getItems`](extension.md#extension.spotlight.getItems): The items your scripts added to the system search.
-- [`extension.liveActivity.start`](extension.md#extension.liveActivity.start): Shows a Live Activity on the lock screen and in the Dynamic Island: an icon, a title, a line of detail, a progress bar and a countdown. iPhone only; Cove must be open (iOS allows starting one only then).
-- [`extension.liveActivity.update`](extension.md#extension.liveActivity.update): Changes a running Live Activity. Only the values given change; also works while Cove is in the background.
-- [`extension.liveActivity.end`](extension.md#extension.liveActivity.end): Ends a Live Activity, showing a last line of detail.
+- [`extension.appGroup.get`](extension.md#extension.appGroup.get): Reads a JSON value from Cove's shared App Group UserDefaults (namespaced under cove.sdk.appgroup.) for sharing data with widgets and extensions.
+- [`extension.appGroup.set`](extension.md#extension.appGroup.set): Writes a JSON value to Cove's shared App Group UserDefaults (namespaced under cove.sdk.appgroup.). Passing null removes the key.
+- [`extension.appGroup.remove`](extension.md#extension.appGroup.remove): Removes a key from Cove's shared App Group UserDefaults (under cove.sdk.appgroup.).
+- [`extension.appGroup.getKeys`](extension.md#extension.appGroup.getKeys): Lists all keys stored under Cove's shared App Group namespace (cove.sdk.appgroup.), without the prefix.
+- [`extension.liveActivity.start`](extension.md#extension.liveActivity.start): Shows a Live Activity on the lock screen and in the Dynamic Island. Supports either a full 8-region declarative node tree (spec / layoutJSON) or lightweight scalar fields (title, detail, progress, icon, color, endDate). iPhone only; Cove must be open.
+- [`extension.liveActivity.update`](extension.md#extension.liveActivity.update): Changes a running Live Activity. Only the values or layout regions given change (partial 8-region merge); also works while Cove is in the background.
+- [`extension.liveActivity.end`](extension.md#extension.liveActivity.end): Ends a Live Activity, optionally showing a final detail line or completion alert.
 - [`extension.liveActivity.list`](extension.md#extension.liveActivity.list): The Live Activities your scripts started that iOS still knows about.
 - [`extension.safari.getInput`](extension.md#extension.safari.getInput): The web page this run came with, when it was started from Cove's Safari extension: the user picked this script in the extension's menu, or a page script called cove.run(). Scripts in the "Safari Scripts" folder at the top of Cove's folder are offered there.
 - [`extension.safari.setResult`](extension.md#extension.safari.setResult): Sends this run's result back to Safari: the extension's menu shows it, and optional JavaScript runs in the page the run came from when the user goes back to Safari (tap ‹ Safari at the top left, or switch apps).
 - [`extension.safari.getScripts`](extension.md#extension.safari.getScripts): What Cove's Safari extension finds in the "Safari Scripts" folder at the top of Cove's folder, as it reads it now: page scripts (*.user.js) with the sites they run on, and the Cove scripts its menu offers. Also passes the folder on to the extension at once (Cove does this whenever you leave it, too).
 - [`extension.share.getInput`](extension.md#extension.share.getInput): What the user shared to this run from another app: they tapped Share, chose Cove and picked this script, and it ran the next time they opened Cove (the share sheet cannot open Cove itself; after five minutes Cove asks first, after a day it drops the request). Scripts in the "Share Scripts" folder at the top of Cove's folder are offered there. Files and pictures are copied to ~/Cove SDK/Shared.
-- [`extension.widget.set`](extension.md#extension.widget.set): Makes or replaces a home screen widget drawn from a layout. Add the "Cove Script" widget, then edit it to choose this id. Image files the layout names are copied (made smaller); a widget shows the layout until the next set.
-- [`extension.widget.get`](extension.md#extension.widget.get): One widget your scripts made, with its stored layout (images named by their copies).
+- [`extension.widget.set`](extension.md#extension.widget.set): Makes or replaces a home screen or lock screen widget drawn from a declarative layout. Add the "Cove Script" widget, then edit it to choose this id. Local image files and remote HTTPS image URLs are cached and downscaled automatically.
+- [`extension.widget.setWidget`](extension.md#extension.widget.setWidget): Mana-compatible alias for extension.widget.set. Defaults id to "default" when omitted.
+- [`extension.widget.setModule`](extension.md#extension.widget.setModule): Installs a compiled JavaScript widget module (.widget.tsx bundle) that runs inside the widget extension via JavaScriptCore with safe read-only HTTPS fetch().
+- [`extension.widget.get`](extension.md#extension.widget.get): One widget your scripts made, with its stored layout (images named by their copies) and whether it has a JS module.
 - [`extension.widget.list`](extension.md#extension.widget.list): The widgets your scripts made.
-- [`extension.widget.remove`](extension.md#extension.widget.remove): Deletes a widget's layout and images. Placed widgets showing it say it is gone until a script sets the same id again.
+- [`extension.widget.remove`](extension.md#extension.widget.remove): Deletes a widget's layout, JS module, images, interaction state and queued actions. Placed widgets showing it say it is gone until a script sets the same id again.
 - [`extension.widget.reload`](extension.md#extension.widget.reload): Asks iOS to redraw the Cove Script widgets now (set already does this), for example after a date or image they show changed.
+- [`extension.widget.reloadKind`](extension.md#extension.widget.reloadKind): Reloads WidgetKit timelines for a specific widget kind (such as "CoveScriptWidget" or "CoveRecentRuns").
+- [`extension.widget.getDynamicToggle`](extension.md#extension.widget.getDynamicToggle): Reads the persisted boolean state of an in-widget Toggle control.
+- [`extension.widget.setDynamicToggle`](extension.md#extension.widget.setDynamicToggle): Sets the persisted boolean state of an in-widget Toggle control and reloads widgets.
+- [`extension.widget.getDynamicCounter`](extension.md#extension.widget.getDynamicCounter): Reads the persisted numeric state of an in-widget Stepper / Cycle / Segment control.
+- [`extension.widget.setDynamicCounter`](extension.md#extension.widget.setDynamicCounter): Sets the persisted numeric state of an in-widget Stepper / Cycle / Segment control and reloads widgets.
+- [`extension.widget.getActions`](extension.md#extension.widget.getActions): Returns queued interactive button, toggle and counter taps recorded by widgets and Live Activities, oldest first.
+- [`extension.widget.waitAction`](extension.md#extension.widget.waitAction): Waits for the next interactive tap from a widget or Live Activity and pops it from the queue, or returns null on timeout.
+- [`extension.widget.startLiveActivity`](extension.md#extension.widget.startLiveActivity): Mana-compatible alias for extension.liveActivity.start. Starts a Live Activity with either an 8-region declarative node tree (spec) or lightweight scalar fields.
+- [`extension.widget.updateLiveActivity`](extension.md#extension.widget.updateLiveActivity): Mana-compatible alias for extension.liveActivity.update. Partially merges updated 8-region layout fields or scalar values into a running Live Activity.
+- [`extension.widget.endLiveActivity`](extension.md#extension.widget.endLiveActivity): Mana-compatible alias for extension.liveActivity.end. Ends one Live Activity by id (or all running script Live Activities when id is omitted), with optional completion alert.
+- [`extension.widget.listActivities`](extension.md#extension.widget.listActivities): Mana-compatible alias for extension.liveActivity.list. Lists running script Live Activities.
 
 ## media
 
@@ -160,7 +196,9 @@ The most used methods also have a short name in Python and Node.
 - [`media.camera.isAvailable`](media.md#media.camera.isAvailable): Whether this device has a camera Cove can take photos with.
 - [`media.camera.takePhoto`](media.md#media.camera.takePhoto): Opens the camera for the user to take one photo and saves it as a JPEG in ~/Cove SDK/Camera.
 - [`media.camera.recordVideo`](media.md#media.camera.recordVideo): Opens the camera for the user to record one video and saves it in ~/Cove SDK/Camera.
+- [`media.scan.isAvailable`](media.md#media.scan.isAvailable): Whether live camera scanning (barcodes and Live Text) is supported and available on this device right now.
 - [`media.scan.text`](media.md#media.scan.text): Reads the text in an image file (on the device, with Vision).
+- [`media.scan.liveText`](media.md#media.scan.liveText): Opens the live camera text scanner (VisionKit Live Text). Tap a highlighted text block or press Done to return the recognized text.
 - [`media.scan.barcodeInImage`](media.md#media.scan.barcodeInImage): Finds QR codes and barcodes in an image file.
 - [`media.scan.barcode`](media.md#media.scan.barcode): Opens the camera and returns the first QR code or barcode it sees.
 - [`media.scan.document`](media.md#media.scan.document): Opens the system document scanner; each scanned page is saved as a JPEG in ~/Cove SDK/Scans.
@@ -168,6 +206,11 @@ The most used methods also have a short name in Python and Node.
 - [`media.speech.getStatus`](media.md#media.speech.getStatus): Whether Cove may use speech recognition, without asking.
 - [`media.speech.requestPermission`](media.md#media.speech.requestPermission): Asks the user whether Cove may use speech recognition (only the first time; later it answers at once).
 - [`media.speech.getLanguages`](media.md#media.speech.getLanguages): The languages speech recognition supports.
+- [`media.speech.getDownloadedLanguages`](media.md#media.speech.getDownloadedLanguages): Lists language codes that have on-device offline speech recognition models ready on this device.
+- [`media.speech.prepareLanguage`](media.md#media.speech.prepareLanguage): Checks and downloads the on-device speech recognition model for a language when supported (uses AssetInventory on iOS 26+).
+- [`media.speech.session.start`](media.md#media.speech.session.start): Starts a streaming microphone dictation session; poll partial and final transcripts with media.speech.session.next and finish with media.speech.session.stop.
+- [`media.speech.session.next`](media.md#media.speech.session.next): Waits for and returns queued streaming transcription events from an active speech session.
+- [`media.speech.session.stop`](media.md#media.speech.session.stop): Stops a streaming speech session, finalizes recognition, and returns the final transcript (and audioPath if captureAudio was enabled).
 - [`media.speech.transcribe`](media.md#media.speech.transcribe): Turns speech in an audio or video file into text. Without onDevice the system may send the audio to Apple, and long files may be cut at about a minute.
 - [`media.speech.listen`](media.md#media.speech.listen): Listens with the microphone and returns what was said. Stops after the given time, or 2 seconds after the speaker stops.
 - [`media.tts.speak`](media.md#media.tts.speak): Reads text aloud with the system voice. Returns when it has finished speaking.
@@ -179,8 +222,27 @@ The most used methods also have a short name in Python and Node.
 - [`media.player.resume`](media.md#media.player.resume): Continues after a pause (from the start when it had finished).
 - [`media.player.stop`](media.md#media.player.stop): Stops playing and forgets the file.
 - [`media.player.seek`](media.md#media.player.seek): Jumps to a time in what is playing.
+- [`media.player.setRate`](media.md#media.player.setRate): Sets playback speed (0.25x to 4.0x) immediately and remembers it for subsequent play/resume calls.
+- [`media.player.setVolume`](media.md#media.player.setVolume): Adjusts playback volume dynamically without restarting the track.
 - [`media.player.getState`](media.md#media.player.getState): What the player is doing.
+- [`media.nowPlaying.set`](media.md#media.nowPlaying.set): Updates the lock screen and Control Center Now Playing card metadata and artwork.
+- [`media.nowPlaying.get`](media.md#media.nowPlaying.get): Reads the current lock screen / Control Center Now Playing metadata summary.
+- [`media.nowPlaying.clear`](media.md#media.nowPlaying.clear): Clears the lock screen and Control Center Now Playing metadata.
+- [`media.nowPlaying.enableRemoteCommands`](media.md#media.nowPlaying.enableRemoteCommands): Registers lock screen, Control Center, and headphone remote control commands and queues triggered events for media.nowPlaying.waitCommand.
+- [`media.nowPlaying.disableRemoteCommands`](media.md#media.nowPlaying.disableRemoteCommands): Unregisters all remote control commands and clears any queued command events.
+- [`media.nowPlaying.waitCommand`](media.md#media.nowPlaying.waitCommand): Waits for the next remote control command from the lock screen, Control Center, or headphones.
+- [`media.sticker.isAvailable`](media.md#media.sticker.isAvailable): Whether Apple Vision foreground subject sticker extraction is supported on this OS.
+- [`media.sticker.extract`](media.md#media.sticker.extract): Extracts the foreground subject from an image into a transparent PNG and a die-cut outlined sticker PNG in ~/Cove SDK/Stickers.
+- [`media.sticker.create`](media.md#media.sticker.create): Interactive sticker creator: picks or takes a photo when no input is given, extracts the foreground subject, and shows a native preview confirmation sheet.
+- [`media.screenshot.capture`](media.md#media.screenshot.capture): Captures Cove's active screen window as a PNG in ~/Cove SDK/Screenshots, optionally presenting the system share sheet.
+- [`media.ar.isSupported`](media.md#media.ar.isSupported): Whether ARKit world tracking and AR Quick Look are supported on this device.
+- [`media.ar.preview`](media.md#media.ar.preview): Opens a local or remote .usdz 3D model full screen in Apple's native AR Quick Look viewer.
+- [`media.arWorld.start`](media.md#media.arWorld.start): Starts an ARKit 6DoF world-tracking session with plane detection and optional people occlusion / on-screen preview.
+- [`media.arWorld.next`](media.md#media.arWorld.next): Waits for and returns the latest camera pose, projection matrix, light estimate, and detected planes from an AR world session.
+- [`media.arWorld.hitTest`](media.md#media.arWorld.hitTest): Casts a ray from normalized viewport coordinates (0 to 1) into the AR world to find intersections with detected or estimated planes.
+- [`media.arWorld.stop`](media.md#media.arWorld.stop): Stops and destroys a running AR world-tracking session and removes any preview overlay.
 - [`media.audio.record`](media.md#media.audio.record): Records from the microphone into an AAC .m4a file.
+- [`media.video.play`](media.md#media.video.play): Plays a network video, HLS (.m3u8) stream or local video file in the native iOS AVPlayerViewController, supporting custom HTTP headers (such as Referer or User-Agent), playback speed, AirPlay and Picture in Picture.
 
 ## pim
 
@@ -209,16 +271,21 @@ The most used methods also have a short name in Python and Node.
 - [`pim.location.geocode`](pim.md#pim.location.geocode): Places matching an address (needs the network).
 - [`pim.map.search`](pim.md#pim.map.search): Finds places with Apple Maps, such as coffee shops near a point (needs the network).
 - [`pim.map.getDirections`](pim.md#pim.map.getDirections): A route between two places with Apple Maps: distance, travel time and turn-by-turn steps (needs the network). Without origin it starts at the current location (Cove must be open).
+- [`pim.map.getETA`](pim.md#pim.map.getETA): Fast estimated travel time and distance between two places with Apple Maps (needs the network). Without origin it starts at the current location (Cove must be open).
+- [`pim.map.showMap`](pim.md#pim.map.showMap): Shows an interactive Apple Maps sheet inside Cove with optional pins, and waits until the user taps a pin or closes the map.
 - [`pim.map.open`](pim.md#pim.map.open): Opens Apple Maps at a place, or with a search, or with directions to it. Cove goes to the background.
 - [`pim.alarm.isAvailable`](pim.md#pim.alarm.isAvailable): Whether alarms and timers can be set here (iOS 26 or later, in a build of Cove that has them).
 - [`pim.alarm.getAuthState`](pim.md#pim.alarm.getAuthState): Whether Cove may set alarms.
 - [`pim.alarm.requestAuth`](pim.md#pim.alarm.requestAuth): Asks the user to let Cove set alarms and timers (only the first time; later it answers at once).
 - [`pim.alarm.create`](pim.md#pim.alarm.create): Sets an alarm or a timer that rings like the Clock app's, even with the Ring/Silent switch off. Give exactly one of: duration (a timer), date (once at that moment), or hour and minute (the next time it is that time, or every week on weekdays).
-- [`pim.alarm.list`](pim.md#pim.alarm.list): The alarms and timers Cove has set that have not finished.
+- [`pim.alarm.update`](pim.md#pim.alarm.update): Updates an existing alarm or timer in place by id and reschedules it if enabled.
+- [`pim.alarm.setEnabled`](pim.md#pim.alarm.setEnabled): Turns an alarm off while keeping its saved configuration, or re-enables and reschedules it under the same id.
+- [`pim.alarm.list`](pim.md#pim.alarm.list): The alarms and timers Cove has set that have not finished, including disabled alarms kept on file.
 - [`pim.alarm.delete`](pim.md#pim.alarm.delete): Cancels an alarm or timer.
 - [`pim.alarm.pause`](pim.md#pim.alarm.pause): Pauses a running timer.
 - [`pim.alarm.resume`](pim.md#pim.alarm.resume): Resumes a paused timer.
 - [`pim.alarm.stop`](pim.md#pim.alarm.stop): Stops an alarm or timer that is ringing now.
+- [`pim.alarm.snooze`](pim.md#pim.alarm.snooze): Snoozes a ringing alarm using its configured postAlert duration while preserving its repeat schedule.
 - [`pim.weather.getCurrent`](pim.md#pim.weather.getCurrent): The weather now from Apple Weather (needs the network). Without latitude and longitude it uses the current location (Cove must be open). Show the attribution wherever you show the data.
 - [`pim.weather.getDaily`](pim.md#pim.weather.getDaily): The forecast for the next days from Apple Weather (needs the network). Without latitude and longitude it uses the current location (Cove must be open).
 - [`pim.health.requestAccess`](pim.md#pim.health.requestAccess): Asks the user which Health data Cove may read and save (the system sheet shows only once per kind). Health never says whether reading was refused: refused data just looks empty.
@@ -228,7 +295,15 @@ The most used methods also have a short name in Python and Node.
 - [`pim.health.querySleep`](pim.md#pim.health.querySleep): Sleep in a time range (the last 24 hours by default), in minutes.
 - [`pim.health.queryWorkouts`](pim.md#pim.health.queryWorkouts): Workouts in a time range (the last 30 days by default), newest first.
 - [`pim.health.queryActiveEnergy`](pim.md#pim.health.queryActiveEnergy): Active energy burned between two moments (today so far by default).
+- [`pim.health.queryBasalEnergy`](pim.md#pim.health.queryBasalEnergy): Basal (resting) energy burned between two moments (today so far by default).
 - [`pim.health.queryDistance`](pim.md#pim.health.queryDistance): Walking and running distance between two moments (today so far by default).
+- [`pim.health.queryFlightsClimbed`](pim.md#pim.health.queryFlightsClimbed): Flights of stairs climbed between two moments (today so far by default).
+- [`pim.health.queryMindfulMinutes`](pim.md#pim.health.queryMindfulMinutes): Mindful session minutes recorded between two moments (today so far by default).
+- [`pim.health.queryRestingHeartRate`](pim.md#pim.health.queryRestingHeartRate): The latest resting heart rate sample in a time range (any time by default).
+- [`pim.health.queryBloodOxygen`](pim.md#pim.health.queryBloodOxygen): The latest blood oxygen saturation (SpO2) reading in a time range (any time by default).
+- [`pim.health.queryBodyTemperature`](pim.md#pim.health.queryBodyTemperature): The latest body or sleeping wrist temperature reading in a time range (any time by default).
+- [`pim.health.queryHeartRateVariability`](pim.md#pim.health.queryHeartRateVariability): The latest heart rate variability (SDNN) reading in a time range (any time by default).
+- [`pim.health.queryRespiratoryRate`](pim.md#pim.health.queryRespiratoryRate): The latest respiratory rate reading in a time range (any time by default).
 - [`pim.health.queryWeight`](pim.md#pim.health.queryWeight): The latest body weight in a time range (any time by default).
 - [`pim.health.saveWeight`](pim.md#pim.health.saveWeight): Saves a body weight to Health.
 - [`pim.health.saveWorkout`](pim.md#pim.health.saveWorkout): Saves a finished workout to Health, with its energy and distance if given.
@@ -246,12 +321,29 @@ The most used methods also have a short name in Python and Node.
 - [`ui.prompt`](ui.md#ui.prompt): Asks for text in an alert with one or more text fields. Returns the text, or null when cancelled.
 - [`ui.pickDate`](ui.md#ui.pickDate): Lets the user pick a date, a time or a duration in a small sheet with Done and Cancel.
 - [`ui.quickLook`](ui.md#ui.quickLook): Previews files (images, PDFs, videos, text, Office documents, 3D models) full screen, as the Files app does. Returns when it is closed.
-- [`ui.showWebPage`](ui.md#ui.showWebPage): Shows a web page in a sheet the user sees and can use: HTML you give, a web address, or a local .html file. Returns when it is closed. (web.* loads pages out of sight instead.)
+- [`ui.showWebPage`](ui.md#ui.showWebPage): Shows a web page or local web app in a sheet or full-screen view: HTML, a web address, a local .html/.tsx/.jsx/.ts/.js file, or a folder. Local pages receive the full window.cove and @mana-sdk/* native bridges by default. Returns when closed.
+- [`ui.showWebApp`](ui.md#ui.showWebApp): Launches a full-screen immersive web app with Mana-style native app feel, persistent storage, offline React and @mana-sdk/* modules, and full window.cove + Mana native bridges. Accepts an HTML string, local .html/.tsx/.jsx/.ts/.js entry file, app folder, or URL.
 - [`ui.toast`](ui.md#ui.toast): Shows a short message in a banner at the bottom of Cove that hides by itself. Does not wait for it.
 - [`ui.pickFromList`](ui.md#ui.pickFromList): Lets the user choose from a list in a sheet, one item or several, with optional search.
+- [`ui.showHUD`](ui.md#ui.showHUD): Shows a floating glass HUD capsule for ongoing loading (progress) or a brief status result (success or error). Calling success or error while progress is showing morphs the HUD smoothly in place and hides it automatically.
+- [`ui.hideHUD`](ui.md#ui.hideHUD): Hides the HUD shown by ui.showHUD immediately.
+- [`ui.pickColor`](ui.md#ui.pickColor): Opens the system color picker sheet and waits for the user to pick a color. Returns #RRGGBB or #RRGGBBAA, or null when closed without picking.
+- [`ui.dismiss`](ui.md#ui.dismiss): Dismisses any active dialog, sheet or web view presented by a user script.
+- [`ui.showAddToPhone`](ui.md#ui.showAddToPhone): Opens the 3-in-1 Add to Phone sheet (Widget, Home Screen icon via Safari, Siri/Shortcuts & Control Center) and pins a Web App or script in Cove's folder for one-tap launching.
+
+## vision
+
+- [`vision.isAvailable`](vision.md#vision.isAvailable): Reports which on-device vision detectors, cameras, and live preview effects are supported on this device.
+- [`vision.analyzeImage`](vision.md#vision.analyzeImage): Runs on-device Apple Vision analysis on a local image file to extract 21-point hand poses and geometric gestures, 33-point body poses, face landmarks with yaw/pitch/roll, and an optional person segmentation mask PNG.
+- [`vision.start`](vision.md#vision.start): Starts a live camera vision session (AVCapture) with optional native preview overlay and Core Image beauty/filter/background effects.
+- [`vision.next`](vision.md#vision.next): Waits for and returns the latest processed perception frame from a running vision session.
+- [`vision.updatePreview`](vision.md#vision.updatePreview): Updates the geometry, mirroring, fit mode, corner radius, or visibility of the live camera preview overlay.
+- [`vision.setEffects`](vision.md#vision.setEffects): Updates live Core Image beauty, color filter, and person-segmented background replacement effects on a running vision session.
+- [`vision.stop`](vision.md#vision.stop): Stops a running vision session, releases the camera, and removes any preview overlay.
 
 ## web
 
 - [`web.evaluate`](web.md#web.evaluate): Loads a web page out of sight, runs your JavaScript in it and returns the result. The script is the body of an async function: use await, and return a value. Each call starts with no cookies or saved data.
 - [`web.getHTML`](web.md#web.getHTML): Loads a web page out of sight and returns its HTML after the page's own JavaScript ran.
 - [`web.screenshot`](web.md#web.screenshot): Takes a picture of a web page and saves it as a PNG in Cove's folder in the Files app (Cove SDK/Web).
+- [`web.download`](web.md#web.download): Downloads a file from an http or https URL directly to disk.

@@ -9,16 +9,17 @@
 | 命名空间 | 说明 | 方法 |
 | --- | --- | --- |
 | [`ai`](ai.md) | 设备端 AI 和翻译 | 14 |
-| [`app`](app.md) | Cove 的功能可用性和终端访问权限 | 3 |
+| [`app`](app.md) | Cove 的功能可用性和终端访问权限 | 10 |
 | [`communication`](communication.md) | 邮件、信息和电话 | 3 |
 | [`data`](data.md) | 剪贴板、钥匙串、文件和 iCloud | 26 |
-| [`device`](device.md) | 设备信息、触感反馈、传感器、链接和共享 | 31 |
-| [`extension`](extension.md) | 通知、小组件、实时活动、聚焦搜索、Safari 和共享表单 | 26 |
-| [`media`](media.md) | 照片、相机、扫描、语音和音频 | 29 |
-| [`pim`](pim.md) | 日历、提醒事项、通讯录、位置等 | 48 |
+| [`device`](device.md) | 设备信息、触感反馈、传感器、链接和共享 | 41 |
+| [`extension`](extension.md) | 通知、小组件、实时活动、聚焦搜索、Safari 和共享表单 | 44 |
+| [`media`](media.md) | 照片、相机、扫描、语音和音频 | 55 |
+| [`pim`](pim.md) | 日历、提醒事项、通讯录、位置等 | 61 |
 | [`shortcuts`](shortcuts.md) | 快捷指令的输入、输出和运行 | 4 |
-| [`ui`](ui.md) | 对话框、列表、选择器和面板 | 7 |
-| [`web`](web.md) | 在后台载入网页 | 3 |
+| [`ui`](ui.md) | 对话框、列表、选择器、表单与网页应用 | 13 |
+| [`vision`](vision.md) | 实时相机手部、身体、面部、抠图与美颜效果 | 7 |
+| [`web`](web.md) | 在后台载入网页 | 4 |
 
 ## 简写
 
@@ -51,6 +52,13 @@
 - [`app.capabilities.get`](app.md#app.capabilities.get): 查询当前设备和运行方式支持的功能，包括 SDK 版本、系统版本，以及每个方法是否可用和不可用的原因。
 - [`app.terminalAccess.list`](app.md#app.terminalAccess.list): 查看 Cove 终端程序的访问权限，列出用户是否允许访问各类个人数据（如日历、通讯录和位置）。只有其他 Linux 程序需要此项授权。通过 Cove Python 或 Cove Node 运行的程序（使用 python3、node 或“运行”按钮）无需此项授权。
 - [`app.terminalAccess.reset`](app.md#app.terminalAccess.reset): 清除用户对终端程序的授权决定，下次有终端程序需要访问个人数据时会再次询问。
+- [`app.permission.check`](app.md#app.permission.check): 静默检查某项权限的系统授权状态，不显示弹窗。
+- [`app.permission.request`](app.md#app.permission.request): 请求某项系统权限（首次会显示系统对话框），并返回是否已授予访问权限。
+- [`app.permission.clear`](app.md#app.permission.clear): 清除已缓存的终端程序访问授权（单个权限组或全部）。
+- [`app.visibility.getState`](app.md#app.visibility.getState): Cove 当前是否在屏幕上可见及其应用状态。
+- [`app.lifecycle.waitEvent`](app.md#app.lifecycle.waitEvent): 等待 Cove 下一次切到前台或后台，超时则返回 null。
+- [`app.deepLink.getLast`](app.md#app.deepLink.getLast): 最近一次打开 Cove 的外部 URL；如果还没有记录，则返回 null。
+- [`app.deepLink.waitOpen`](app.md#app.deepLink.waitOpen): 等待下一次在 Cove 中打开的传入深度链接，超时则返回 null。
 
 ## communication
 
@@ -89,7 +97,7 @@
 
 ## device
 
-- [`device.deviceInfo.getInfo`](device.md#device.deviceInfo.getInfo): 获取设备型号、系统版本、电池信息、低电量模式、深色模式、屏幕尺寸、语言和时区。
+- [`device.deviceInfo.getInfo`](device.md#device.deviceInfo.getInfo): 获取设备信息：名称、型号、系统版本、电量、低电量模式、深色模式、辅助功能、性能等级、屏幕尺寸、语言和时区。
 - [`device.haptics.impact`](device.md#device.haptics.impact): 产生一次可感知的触感反馈。
 - [`device.haptics.notification`](device.md#device.haptics.notification): 播放系统用于提示成功、警告或错误的振动。
 - [`device.haptics.selection`](device.md#device.haptics.selection): 播放系统在选项变化时使用的轻微触感反馈。
@@ -99,12 +107,21 @@
 - [`device.screen.getOrientation`](device.md#device.screen.getOrientation): 获取 Cove 窗口的朝向。
 - [`device.motion.isAvailable`](device.md#device.motion.isAvailable): 检查此设备是否有指定的运动传感器。
 - [`device.motion.read`](device.md#device.motion.read): 在指定时段内采集运动传感器的数据并返回样本。首次使用 altitude 时会请求“运动与健身”权限。
+- [`device.motion.waitShake`](device.md#device.motion.waitShake): 等待用户物理摇晃设备（基于去抖动的加速度计峰值检测），超时则返回 null。
+- [`device.magnetometer.isAvailable`](device.md#device.magnetometer.isAvailable): 判断此设备是否配备磁力计传感器。
+- [`device.magnetometer.read`](device.md#device.magnetometer.read): 在短时间内从磁力计记录磁场采样数据。
+- [`device.volume.get`](device.md#device.volume.get): 获取当前系统输出音量，范围为 0 到 1。
+- [`device.volume.waitChange`](device.md#device.volume.waitChange): 等待系统输出音量的下一次变化（例如按下实体音量键），超时则返回 null。
+- [`device.microphone.start`](device.md#device.microphone.start): 启动实时麦克风分析器，在设备本地计算 RMS 响度和归一化 FFT 频段（绝不保存原始音频）。空闲超时、退到后台或按下 Ctrl+C 时自动停止。
+- [`device.microphone.next`](device.md#device.microphone.next): 等待活动中的 device.microphone.start() 会话返回下一帧实时响度和 FFT 频谱数据。取消（Ctrl+C）会停止麦克风。
+- [`device.microphone.stop`](device.md#device.microphone.stop): 停止活动中的麦克风分析器会话并释放音频会话。
 - [`device.motion.pedometer.query`](device.md#device.motion.pedometer.query): 查询设备在指定时段内记录的步数、距离和楼层数，最多可查最近 7 天。首次使用时会请求“运动与健身”权限。
 - [`device.compass.isAvailable`](device.md#device.compass.isAvailable): 检查此设备是否有指南针。
 - [`device.compass.getHeading`](device.md#device.compass.getHeading): 获取设备顶部所指的方向，无需授权。
 - [`device.torch.isAvailable`](device.md#device.torch.isAvailable): 检查此设备是否有手电筒。
 - [`device.torch.on`](device.md#device.torch.on): 打开手电筒。
 - [`device.torch.off`](device.md#device.torch.off): 关闭手电筒。
+- [`device.torch.toggle`](device.md#device.torch.toggle): 切换手电筒开关并返回新状态。
 - [`device.network.getStatus`](device.md#device.network.getStatus): 检查设备是否联网及其连接方式。
 - [`device.locale.getAll`](device.md#device.locale.getAll): 获取用户的语言与地区设置。
 - [`device.haptics.playPattern`](device.md#device.haptics.playPattern): 通过 Core Haptics 播放由短促触感和持续振动组成的序列。仅限 iPhone。
@@ -119,7 +136,8 @@
 - [`device.linking.canOpenURL`](device.md#device.linking.canOpenURL): 检查此设备上是否有 App 能打开链接。仅可检查常用方案，包括 https、mailto、tel、sms、maps、shortcuts 和部分热门 App 的方案。其他方案会返回 false，仍可通过 openURL 打开。
 - [`device.linking.openInApp`](device.md#device.linking.openInApp): 在 Cove 内使用 Safari 显示网页，等待用户关闭页面。
 - [`device.linking.callback`](device.md#device.linking.callback): 通过 x-callback-url 调用另一个 App 并等待回应。Cove 会添加指向自身的 x-success、x-error 和 x-cancel 回调链接，再打开目标链接，并在对方 App 打开任一回调链接时返回。
-- [`device.shareSheet.share`](device.md#device.shareSheet.share): 在系统共享面板中显示文本、链接和文件，等待用户选择操作或关闭面板。
+- [`device.linking.openSettings`](device.md#device.linking.openSettings): 在系统“设置”App 中打开 Cove 的页面。
+- [`device.shareSheet.share`](device.md#device.shareSheet.share): 显示包含文本、链接和文件的系统共享表单，并等待用户选择操作或关闭表单。
 
 ## extension
 
@@ -132,23 +150,41 @@
 - [`extension.notification.setBadge`](extension.md#extension.notification.setBadge): 设置 Cove 主屏幕图标上的角标数字。0 表示移除角标。
 - [`extension.notification.remove`](extension.md#extension.notification.remove): 取消已安排的通知，并将其从通知中心移除。
 - [`extension.notification.removeAll`](extension.md#extension.notification.removeAll): 取消脚本安排的所有通知，并移除已显示的通知。Cove 自身的通知会保留。
-- [`extension.spotlight.indexItem`](extension.md#extension.spotlight.indexItem): 向系统搜索（聚焦）添加或更新项目。轻点搜索结果会打开项目的 url，或在 Cove 中打开对应文件。
+- [`extension.spotlight.indexItem`](extension.md#extension.spotlight.indexItem): 将项目添加到系统搜索（聚焦搜索 / Spotlight），或更新已有项目。在搜索中轻点该项目会打开其 url，或在 Cove 中打开其文件。
 - [`extension.spotlight.removeItem`](extension.md#extension.spotlight.removeItem): 从系统搜索中移除一个由脚本添加的项目。
+- [`extension.spotlight.removeDomain`](extension.md#extension.spotlight.removeDomain): 移除你的脚本在指定域名下索引的所有 Spotlight 项目。
 - [`extension.spotlight.removeAll`](extension.md#extension.spotlight.removeAll): 从系统搜索中移除脚本添加的所有项目。
-- [`extension.spotlight.getItems`](extension.md#extension.spotlight.getItems): 获取脚本添加到系统搜索中的项目。
-- [`extension.liveActivity.start`](extension.md#extension.liveActivity.start): 在锁定屏幕和灵动岛显示实时活动，包括图标、标题、一行详情、进度条和倒计时。仅限 iPhone。iOS 只允许在 Cove 打开时启动实时活动。
-- [`extension.liveActivity.update`](extension.md#extension.liveActivity.update): 更新正在进行的实时活动。只更新传入的值，Cove 在后台时也可调用。
-- [`extension.liveActivity.end`](extension.md#extension.liveActivity.end): 结束实时活动，并显示最后一行详情。
-- [`extension.liveActivity.list`](extension.md#extension.liveActivity.list): 列出由脚本启动且 iOS 仍有记录的实时活动。
+- [`extension.spotlight.getItems`](extension.md#extension.spotlight.getItems): 你的脚本添加到系统搜索中的项目列表。
+- [`extension.appGroup.get`](extension.md#extension.appGroup.get): 从 Cove 共享的 App Group UserDefaults（命名空间为 cove.sdk.appgroup.）读取 JSON 值，用于与小组件和扩展共享数据。
+- [`extension.appGroup.set`](extension.md#extension.appGroup.set): 向 Cove 共享的 App Group UserDefaults（命名空间为 cove.sdk.appgroup.）写入 JSON 值。传入 null 会移除该键。
+- [`extension.appGroup.remove`](extension.md#extension.appGroup.remove): 从 Cove 共享的 App Group UserDefaults（cove.sdk.appgroup. 下）移除指定键。
+- [`extension.appGroup.getKeys`](extension.md#extension.appGroup.getKeys): 列出 Cove 共享的 App Group 命名空间（cove.sdk.appgroup.）下存储的所有键，不含前缀。
+- [`extension.liveActivity.start`](extension.md#extension.liveActivity.start): 在锁定屏幕和灵动岛中显示实时活动。支持完整的 8 区域声明式节点树（spec / layoutJSON）或轻量标量字段（title、detail、progress、icon、color、endDate）。仅限 iPhone；且 Cove 必须处于打开状态。
+- [`extension.liveActivity.update`](extension.md#extension.liveActivity.update): 更新正在运行的实时活动。仅会修改传入的值或布局区域（8 区域部分合并）；Cove 处于后台时同样可用。
+- [`extension.liveActivity.end`](extension.md#extension.liveActivity.end): 结束实时活动，可选择显示最后一行说明文字或完成提醒。
+- [`extension.liveActivity.list`](extension.md#extension.liveActivity.list): 你的脚本启动且 iOS 仍保留的实时活动列表。
 - [`extension.safari.getInput`](extension.md#extension.safari.getInput): 获取从 Cove 的 Safari 扩展启动本次运行时所带的网页信息。用户可在扩展菜单中选择脚本，网页脚本也可调用 cove.run()。Cove 文件夹顶层的 "Safari Scripts" 文件夹中的脚本会出现在菜单中。
 - [`extension.safari.setResult`](extension.md#extension.safari.setResult): 将本次运行的结果传回 Safari。结果会显示在扩展菜单中。也可提供 JavaScript，在用户返回 Safari 时于启动本次运行的网页中执行。用户可轻点左上角的 ‹ Safari 或切换 App 返回。
 - [`extension.safari.getScripts`](extension.md#extension.safari.getScripts): 读取 Cove 文件夹顶层的 "Safari Scripts" 文件夹，列出 Safari 扩展当前找到的网页脚本（*.user.js）及其适用网站，以及扩展菜单中可选的 Cove 脚本。也会立即将文件夹同步给扩展，离开 Cove 时同样会同步。
 - [`extension.share.getInput`](extension.md#extension.share.getInput): 获取用户从其他 App 分享给本次运行的内容。用户轻点“分享”，选择 Cove，再选中此脚本。脚本会在用户下次打开 Cove 时运行。共享表单无法自行打开 Cove。超过五分钟后，Cove 会先询问是否运行。超过一天后，Cove 会丢弃该请求。Cove 根目录下 "Share Scripts" 文件夹中的脚本会出现在可选列表中。文件和图片会复制到 ~/Cove SDK/Shared。
-- [`extension.widget.set`](extension.md#extension.widget.set): 根据布局创建或替换主屏幕小组件。添加 "Cove Script" 小组件后，编辑小组件并选择此 id。布局中指定的图像文件会缩小后复制。小组件会一直使用此布局，直到下次调用 set。
-- [`extension.widget.get`](extension.md#extension.widget.get): 获取脚本创建的一个小组件及其已保存的布局。布局中的图像指向副本。
-- [`extension.widget.list`](extension.md#extension.widget.list): 列出脚本创建的小组件。
-- [`extension.widget.remove`](extension.md#extension.widget.remove): 删除小组件的布局及图像。已添加到屏幕上的小组件会提示布局已移除，直到脚本重新设置同一个 id。
+- [`extension.widget.set`](extension.md#extension.widget.set): 使用声明式布局创建或替换主屏幕或锁定屏幕小组件。添加“Cove Script”小组件后，编辑该小组件并选择此 id。本地图片文件和远程 HTTPS 图片 URL 会自动缓存并缩放。
+- [`extension.widget.setWidget`](extension.md#extension.widget.setWidget): extension.widget.set 的 Mana 兼容别名。省略 id 时默认为 "default"。
+- [`extension.widget.setModule`](extension.md#extension.widget.setModule): 安装编译后的 JavaScript 小组件模块（.widget.tsx 包），通过 JavaScriptCore 在小组件扩展内运行，并提供安全的只读 HTTPS fetch()。
+- [`extension.widget.get`](extension.md#extension.widget.get): 获取你的脚本创建的单个小组件，包含其存储的布局（图片以副本命名）以及是否带有 JS 模块。
+- [`extension.widget.list`](extension.md#extension.widget.list): 你的脚本创建的所有小组件。
+- [`extension.widget.remove`](extension.md#extension.widget.remove): 删除小组件的布局、JS 模块、图片、交互状态及排队的动作。已放置的对应小组件会显示已移除，直到脚本再次设置相同 id。
 - [`extension.widget.reload`](extension.md#extension.widget.reload): 请求 iOS 立即重绘 Cove Script 小组件，例如在其显示的日期或图像变化后。set 已会发出此请求。
+- [`extension.widget.reloadKind`](extension.md#extension.widget.reloadKind): 重新加载指定小组件类型的 WidgetKit 时间线（例如 "CoveScriptWidget" 或 "CoveRecentRuns"）。
+- [`extension.widget.getDynamicToggle`](extension.md#extension.widget.getDynamicToggle): 读取小组件内 Toggle 控件的持久化布尔状态。
+- [`extension.widget.setDynamicToggle`](extension.md#extension.widget.setDynamicToggle): 设置小组件内 Toggle 控件的持久化布尔状态并重新加载小组件。
+- [`extension.widget.getDynamicCounter`](extension.md#extension.widget.getDynamicCounter): 读取小组件内 Stepper / Cycle / Segment 控件的持久化数值状态。
+- [`extension.widget.setDynamicCounter`](extension.md#extension.widget.setDynamicCounter): 设置小组件内 Stepper / Cycle / Segment 控件的持久化数值状态并重新加载小组件。
+- [`extension.widget.getActions`](extension.md#extension.widget.getActions): 按从早到晚的顺序返回小组件和实时活动记录的排队交互事件（按钮、开关、计数器轻点）。
+- [`extension.widget.waitAction`](extension.md#extension.widget.waitAction): 等待小组件或实时活动的下一次交互轻点并将其从队列弹出，超时则返回 null。
+- [`extension.widget.startLiveActivity`](extension.md#extension.widget.startLiveActivity): extension.liveActivity.start 的 Mana 兼容别名。使用 8 区域声明式节点树（spec）或轻量标量字段启动实时活动。
+- [`extension.widget.updateLiveActivity`](extension.md#extension.widget.updateLiveActivity): extension.liveActivity.update 的 Mana 兼容别名。将更新后的 8 区域布局字段或标量值部分合并到正在运行的实时活动中。
+- [`extension.widget.endLiveActivity`](extension.md#extension.widget.endLiveActivity): extension.liveActivity.end 的 Mana 兼容别名。按 id 结束单个实时活动（省略 id 时结束所有正在运行的脚本实时活动），可选附带完成提醒。
+- [`extension.widget.listActivities`](extension.md#extension.widget.listActivities): extension.liveActivity.list 的 Mana 兼容别名。列出正在运行的脚本实时活动。
 
 ## media
 
@@ -158,16 +194,23 @@
 - [`media.photoLibrary.save`](media.md#media.photoLibrary.save): 将图像或视频文件保存到照片图库。首次使用时会请求添加照片的权限。
 - [`media.photoLibrary.getLatest`](media.md#media.photoLibrary.getLatest): 获取照片图库中最新的照片、截屏或视频，并以原始格式复制到 ~/Cove SDK/Photos。照片通常为 HEIC 格式。需要访问整个图库的权限。
 - [`media.camera.isAvailable`](media.md#media.camera.isAvailable): 检查此设备是否有可供 Cove 拍照的摄像头。
-- [`media.camera.takePhoto`](media.md#media.camera.takePhoto): 打开相机让用户拍摄一张照片，并将照片以 JPEG 格式保存到 ~/Cove SDK/Camera。
+- [`media.camera.takePhoto`](media.md#media.camera.takePhoto): 打开相机让用户拍摄一张照片，并以 JPEG 格式保存到 ~/Cove SDK/Camera。
 - [`media.camera.recordVideo`](media.md#media.camera.recordVideo): 打开相机让用户录制一段视频，并保存到 ~/Cove SDK/Camera。
+- [`media.scan.isAvailable`](media.md#media.scan.isAvailable): 此设备当前是否支持并可使用实时相机扫描（条形码和实况文本）。
 - [`media.scan.text`](media.md#media.scan.text): 在设备上使用 Vision 识别图像文件中的文字。
+- [`media.scan.liveText`](media.md#media.scan.liveText): 打开实时相机文本扫描器（VisionKit 实况文本）。轻点高亮的文本块或按下“完成”即可返回识别出的文本。
 - [`media.scan.barcodeInImage`](media.md#media.scan.barcodeInImage): 查找图像文件中的二维码和条形码。
 - [`media.scan.barcode`](media.md#media.scan.barcode): 打开相机，返回识别到的第一个二维码或条形码。
-- [`media.scan.document`](media.md#media.scan.document): 打开系统文稿扫描器，将扫描的每一页以 JPEG 格式保存到 ~/Cove SDK/Scans。
+- [`media.scan.document`](media.md#media.scan.document): 打开系统文稿扫描仪；扫描的每一页都会以 JPEG 格式保存到 ~/Cove SDK/Scans。
 - [`media.speech.isAvailable`](media.md#media.speech.isAvailable): 检查指定语言的语音识别当前是否可用。
 - [`media.speech.getStatus`](media.md#media.speech.getStatus): 检查 Cove 是否可使用语音识别，无需询问用户。
 - [`media.speech.requestPermission`](media.md#media.speech.requestPermission): 首次调用时询问用户是否允许 Cove 使用语音识别，之后会立即返回结果。
 - [`media.speech.getLanguages`](media.md#media.speech.getLanguages): 获取语音识别支持的语言。
+- [`media.speech.getDownloadedLanguages`](media.md#media.speech.getDownloadedLanguages): 列出此设备上已就绪的端侧离线语音识别模型对应的语言代码。
+- [`media.speech.prepareLanguage`](media.md#media.speech.prepareLanguage): 在支持的设备上检查并下载指定语言的端侧语音识别模型（iOS 26+ 使用 AssetInventory）。
+- [`media.speech.session.start`](media.md#media.speech.session.start): 启动流式麦克风听写会话；使用 media.speech.session.next 轮询临时和最终转写结果，使用 media.speech.session.stop 结束会话。
+- [`media.speech.session.next`](media.md#media.speech.session.next): 等待并返回当前语音会话中排队的流式转写事件。
+- [`media.speech.session.stop`](media.md#media.speech.session.stop): 停止流式语音会话，完成识别，并返回最终转写文本（如果启用了 captureAudio，还会返回 audioPath）。
 - [`media.speech.transcribe`](media.md#media.speech.transcribe): 将音频或视频文件中的语音转为文字。未启用 onDevice 时，系统可能会将音频发送给 Apple，较长的文件可能在约一分钟处截断。
 - [`media.speech.listen`](media.md#media.speech.listen): 通过麦克风收听并返回识别出的文字。达到指定时长或说话者停顿 2 秒后停止。
 - [`media.tts.speak`](media.md#media.tts.speak): 使用系统语音朗读文本，朗读结束后返回。
@@ -179,8 +222,27 @@
 - [`media.player.resume`](media.md#media.player.resume): 继续播放。若已播完，则从头播放。
 - [`media.player.stop`](media.md#media.player.stop): 停止播放并清除当前播放的文件。
 - [`media.player.seek`](media.md#media.player.seek): 跳到当前播放内容中的指定时间。
-- [`media.player.getState`](media.md#media.player.getState): 获取播放器的当前状态。
+- [`media.player.setRate`](media.md#media.player.setRate): 立即设置播放倍速（0.25x 到 4.0x），并为后续播放/恢复调用保留该设置。
+- [`media.player.setVolume`](media.md#media.player.setVolume): 在不重新开始播放音轨的情况下动态调整播放音量。
+- [`media.player.getState`](media.md#media.player.getState): 获取播放器当前的播放状态。
+- [`media.nowPlaying.set`](media.md#media.nowPlaying.set): 更新锁定屏幕和控制中心“正在播放”卡片的元数据和封面。
+- [`media.nowPlaying.get`](media.md#media.nowPlaying.get): 读取当前锁定屏幕/控制中心“正在播放”的元数据摘要。
+- [`media.nowPlaying.clear`](media.md#media.nowPlaying.clear): 清除锁定屏幕和控制中心的“正在播放”元数据。
+- [`media.nowPlaying.enableRemoteCommands`](media.md#media.nowPlaying.enableRemoteCommands): 注册锁定屏幕、控制中心和耳机的远程控制命令，并将触发的事件排队供 media.nowPlaying.waitCommand 读取。
+- [`media.nowPlaying.disableRemoteCommands`](media.md#media.nowPlaying.disableRemoteCommands): 取消注册所有远程控制命令，并清除所有已排队的命令事件。
+- [`media.nowPlaying.waitCommand`](media.md#media.nowPlaying.waitCommand): 等待来自锁定屏幕、控制中心或耳机的下一个远程控制命令。
+- [`media.sticker.isAvailable`](media.md#media.sticker.isAvailable): 此系统版本是否支持 Apple Vision 前景主体贴纸提取。
+- [`media.sticker.extract`](media.md#media.sticker.extract): 从图片中提取前景主体，生成透明 PNG 和带模切描边的贴纸 PNG 并保存到 ~/Cove SDK/Stickers。
+- [`media.sticker.create`](media.md#media.sticker.create): 交互式贴纸制作器：未提供输入时会选择或拍摄照片，提取前景主体，并显示原生预览确认面板。
+- [`media.screenshot.capture`](media.md#media.screenshot.capture): 将 Cove 当前活动屏幕窗口截取为 PNG 并保存到 ~/Cove SDK/Screenshots，可选择打开系统共享表单。
+- [`media.ar.isSupported`](media.md#media.ar.isSupported): 此设备是否支持 ARKit 世界跟踪和 AR 快速查看。
+- [`media.ar.preview`](media.md#media.ar.preview): 在 Apple 原生 AR 快速查看器中全屏打开本地或远程 .usdz 3D 模型。
+- [`media.arWorld.start`](media.md#media.arWorld.start): 启动 ARKit 6DoF 世界跟踪会话，支持平面检测以及可选的人物遮挡/屏幕预览。
+- [`media.arWorld.next`](media.md#media.arWorld.next): 等待并返回 AR 世界会话中最新的相机位姿、投影矩阵、光照估计和已检测平面。
+- [`media.arWorld.hitTest`](media.md#media.arWorld.hitTest): 从归一化视口坐标（0 到 1）向 AR 世界投射射线，以查找与已检测或估算平面的交点。
+- [`media.arWorld.stop`](media.md#media.arWorld.stop): 停止并销毁正在运行的 AR 世界跟踪会话，并移除所有预览覆盖层。
 - [`media.audio.record`](media.md#media.audio.record): 用麦克风录音，保存为 AAC 编码的 .m4a 文件。
+- [`media.video.play`](media.md#media.video.play): 在原生 iOS AVPlayerViewController 中播放网络视频、HLS（.m3u8）流或本地视频文件，支持自定义 HTTP 请求头（如 Referer 或 User-Agent）、播放倍速、隔空播放和画中画。
 
 ## pim
 
@@ -208,27 +270,40 @@
 - [`pim.location.reverseGeocode`](pim.md#pim.location.reverseGeocode): 查询指定位置的地址，需要联网。
 - [`pim.location.geocode`](pim.md#pim.location.geocode): 查询与指定地址匹配的地点，需要联网。
 - [`pim.map.search`](pim.md#pim.map.search): 使用 Apple 地图查找地点，例如指定位置附近的咖啡馆。需要联网。
-- [`pim.map.getDirections`](pim.md#pim.map.getDirections): 通过 Apple 地图获取两个地点之间的路线，包括距离、出行时间和逐步指引。需要联网。省略 origin 时从当前位置出发，此时 Cove 必须处于打开状态。
+- [`pim.map.getDirections`](pim.md#pim.map.getDirections): 使用 Apple 地图获取两地之间的路线：距离、行程时间和分步导航指引（需要联网）。不传 origin 时从当前位置出发（需打开 Cove）。
+- [`pim.map.getETA`](pim.md#pim.map.getETA): 使用 Apple 地图快速估算两地之间的行程时间和距离（需要联网）。不传 origin 时从当前位置出发（需打开 Cove）。
+- [`pim.map.showMap`](pim.md#pim.map.showMap): 在 Cove 内显示可交互的 Apple 地图弹窗（可带图钉），并等待用户轻点图钉或关闭地图。
 - [`pim.map.open`](pim.md#pim.map.open): 打开 Apple 地图，显示地点、搜索结果或前往指定地点的路线。Cove 会切到后台。
 - [`pim.alarm.isAvailable`](pim.md#pim.alarm.isAvailable): 检查能否设置闹钟和计时器。需要 iOS 26 或更高版本，并且当前 Cove 版本支持此功能。
 - [`pim.alarm.getAuthState`](pim.md#pim.alarm.getAuthState): 检查 Cove 是否可以设置闹钟。
 - [`pim.alarm.requestAuth`](pim.md#pim.alarm.requestAuth): 首次调用时询问用户是否允许 Cove 设置闹钟和计时器，之后会立即返回结果。
-- [`pim.alarm.create`](pim.md#pim.alarm.create): 设置闹钟或计时器，像“时钟”App 一样响铃，即使设备处于静音模式也会响。请仅选择一种设置方式：duration 用于计时，date 用于在指定时刻响一次，hour 和 minute 用于在下一次到达该时刻时响铃，或按指定星期几每周重复。
-- [`pim.alarm.list`](pim.md#pim.alarm.list): 获取 Cove 设置且尚未结束的闹钟和计时器。
+- [`pim.alarm.create`](pim.md#pim.alarm.create): 创建一个像“时钟”App 一样响铃的闹钟或计时器，即使开启静音模式也会响铃。以下参数必须且只能传一组：duration（计时器）、date（在指定时刻响一次），或 hour 和 minute（下一次到达该时间，或按 weekdays 每周重复）。
+- [`pim.alarm.update`](pim.md#pim.alarm.update): 按 id 原地更新现有闹钟或计时器；如果已启用，则重新安排响铃时间。
+- [`pim.alarm.setEnabled`](pim.md#pim.alarm.setEnabled): 关闭闹钟并保留其配置，或使用同一 id 重新启用并安排响铃时间。
+- [`pim.alarm.list`](pim.md#pim.alarm.list): 列出 Cove 已设置且尚未结束的闹钟和计时器，包括已停用但仍保留的闹钟。
 - [`pim.alarm.delete`](pim.md#pim.alarm.delete): 取消闹钟或计时器。
 - [`pim.alarm.pause`](pim.md#pim.alarm.pause): 暂停正在运行的计时器。
 - [`pim.alarm.resume`](pim.md#pim.alarm.resume): 继续已暂停的计时器。
 - [`pim.alarm.stop`](pim.md#pim.alarm.stop): 停止正在响铃的闹钟或计时器。
+- [`pim.alarm.snooze`](pim.md#pim.alarm.snooze): 使用配置的 postAlert 时长让正在响铃的闹钟稍后提醒，同时保留其重复计划。
 - [`pim.weather.getCurrent`](pim.md#pim.weather.getCurrent): 从 Apple 的“天气”获取当前天气，需要联网。省略 latitude 和 longitude 时使用当前位置，此时 Cove 必须处于打开状态。展示数据时请注明来源。
 - [`pim.weather.getDaily`](pim.md#pim.weather.getDaily): 从 Apple 的“天气”获取未来几天的预报，需要联网。省略 latitude 和 longitude 时使用当前位置，此时 Cove 必须处于打开状态。
-- [`pim.health.requestAccess`](pim.md#pim.health.requestAccess): 询问用户允许 Cove 读取和保存哪些“健康”数据。每种数据类型的系统授权面板只显示一次。“健康”不会告知读取请求是否被拒绝，被拒绝的数据会显示为空。
+- [`pim.health.requestAccess`](pim.md#pim.health.requestAccess): 询问用户允许 Cove 读取和保存哪些“健康”数据（每种类型系统弹窗仅显示一次）。“健康”不会告知读取权限是否被拒：被拒的数据只会显示为空。
 - [`pim.health.getRequestStatus`](pim.md#pim.health.getRequestStatus): 检查请求这些数据类型的权限时，是否会显示“健康”授权面板。shouldRequest 表示会显示，unnecessary 表示无需显示。
-- [`pim.health.querySteps`](pim.md#pim.health.querySteps): 获取两个时刻之间的步数，默认为今天截至目前的步数。
+- [`pim.health.querySteps`](pim.md#pim.health.querySteps): 查询两个时刻之间的步数（默认为今天截至目前）。
 - [`pim.health.queryHeartRate`](pim.md#pim.health.queryHeartRate): 获取指定时段内最近一次心率，以及该时段的平均值、最小值和最大值。默认查询最近 24 小时。
 - [`pim.health.querySleep`](pim.md#pim.health.querySleep): 获取指定时段的睡眠数据，以分钟计。默认查询最近 24 小时。
 - [`pim.health.queryWorkouts`](pim.md#pim.health.queryWorkouts): 获取指定时段的体能训练记录，按时间从新到旧排列。默认查询最近 30 天。
-- [`pim.health.queryActiveEnergy`](pim.md#pim.health.queryActiveEnergy): 获取两个时刻之间消耗的活动能量，默认为今天截至目前的消耗量。
-- [`pim.health.queryDistance`](pim.md#pim.health.queryDistance): 获取两个时刻之间步行和跑步的距离，默认为今天截至目前的距离。
+- [`pim.health.queryActiveEnergy`](pim.md#pim.health.queryActiveEnergy): 查询两个时刻之间消耗的活动能量（默认为今天截至目前）。
+- [`pim.health.queryBasalEnergy`](pim.md#pim.health.queryBasalEnergy): 查询两个时刻之间消耗的基础（静息）能量（默认为今天截至目前）。
+- [`pim.health.queryDistance`](pim.md#pim.health.queryDistance): 查询两个时刻之间的步行和跑步距离（默认为今天截至目前）。
+- [`pim.health.queryFlightsClimbed`](pim.md#pim.health.queryFlightsClimbed): 查询两个时刻之间已爬楼层数（默认为今天截至目前）。
+- [`pim.health.queryMindfulMinutes`](pim.md#pim.health.queryMindfulMinutes): 查询两个时刻之间记录的正念分钟数（默认为今天截至目前）。
+- [`pim.health.queryRestingHeartRate`](pim.md#pim.health.queryRestingHeartRate): 查询指定时间范围内最新的静息心率样本（默认为任意时间）。
+- [`pim.health.queryBloodOxygen`](pim.md#pim.health.queryBloodOxygen): 查询指定时间范围内最新的血氧饱和度 (SpO2) 读数（默认为任意时间）。
+- [`pim.health.queryBodyTemperature`](pim.md#pim.health.queryBodyTemperature): 查询指定时间范围内最新的体温或睡眠手腕温度读数（默认为任意时间）。
+- [`pim.health.queryHeartRateVariability`](pim.md#pim.health.queryHeartRateVariability): 查询指定时间范围内最新的心率变异性 (SDNN) 读数（默认为任意时间）。
+- [`pim.health.queryRespiratoryRate`](pim.md#pim.health.queryRespiratoryRate): 查询指定时间范围内最新的呼吸频率读数（默认为任意时间）。
 - [`pim.health.queryWeight`](pim.md#pim.health.queryWeight): 获取指定时段内最近一次体重记录，默认不限制开始时间。
 - [`pim.health.saveWeight`](pim.md#pim.health.saveWeight): 将体重记录保存到“健康”。
 - [`pim.health.saveWorkout`](pim.md#pim.health.saveWorkout): 将已完成的体能训练保存到“健康”。如果提供了能量消耗和距离，也会一并保存。
@@ -246,12 +321,29 @@
 - [`ui.prompt`](ui.md#ui.prompt): 显示带一个或多个文本栏的提醒框，让用户输入文字。返回输入内容，取消时返回 null。
 - [`ui.pickDate`](ui.md#ui.pickDate): 在带有“完成”和“取消”按钮的小面板中，让用户选择日期、时间或时长。
 - [`ui.quickLook`](ui.md#ui.quickLook): 像“文件”App 一样全屏预览文件，包括图像、PDF、视频、文本、Office 文档和 3D 模型。关闭预览后返回。
-- [`ui.showWebPage`](ui.md#ui.showWebPage): 在可见且可交互的面板中显示网页。可提供 HTML、网址或本地 .html 文件。面板关闭后返回。web.* 可在后台载入网页。
-- [`ui.toast`](ui.md#ui.toast): 在 Cove 底部以横幅显示一条简短消息。横幅会自动消失，调用会立即返回。
+- [`ui.showWebPage`](ui.md#ui.showWebPage): 在弹出页面或全屏视图中显示网页或本地 Web 应用，支持 HTML、网址、本地 .html/.tsx/.jsx/.ts/.js 文件或文件夹。本地页面默认可直接使用完整的 window.cove 和 @mana-sdk/* 原生桥接。关闭后返回。
+- [`ui.showWebApp`](ui.md#ui.showWebApp): 以 Mana 风格的原生应用体验启动全屏沉浸式 Web 应用，提供持久化存储、离线 React 与 @mana-sdk/* 模块，以及完整的 window.cove + Mana 原生桥接。支持传入 HTML 字符串、本地 .html/.tsx/.jsx/.ts/.js 入口文件、应用文件夹或网址。
+- [`ui.toast`](ui.md#ui.toast): 在 Cove 底部的横幅中显示一条会自动隐藏的简短消息。不会等待其消失。
 - [`ui.pickFromList`](ui.md#ui.pickFromList): 在面板中显示列表，供用户选择一项或多项，也可启用搜索。
+- [`ui.showHUD`](ui.md#ui.showHUD): 显示一个悬浮玻璃 HUD 胶囊，用于表示正在加载（progress）或简短的状态结果（success 或 error）。在显示 progress 时调用 success 或 error，会原地平滑过渡并自动隐藏。
+- [`ui.hideHUD`](ui.md#ui.hideHUD): 立即隐藏由 ui.showHUD 显示的 HUD。
+- [`ui.pickColor`](ui.md#ui.pickColor): 打开系统颜色选择器弹窗并等待用户选择颜色。返回 #RRGGBB 或 #RRGGBBAA；未选择直接关闭时返回 null。
+- [`ui.dismiss`](ui.md#ui.dismiss): 关闭当前由用户脚本显示的任意对话框、弹窗或网页视图。
+- [`ui.showAddToPhone`](ui.md#ui.showAddToPhone): 打开三合一“添加到手机”页面（小组件、通过 Safari 添加主屏幕图标、Siri / 快捷指令与控制中心），并将 Cove 文件夹中的 Web 应用或脚本固定下来，方便一键启动。
+
+## vision
+
+- [`vision.isAvailable`](vision.md#vision.isAvailable): Reports which on-device vision detectors, cameras, and live preview effects are supported on this device.
+- [`vision.analyzeImage`](vision.md#vision.analyzeImage): 在本地图像文件上运行端侧 Apple Vision 分析，提取 21 点手部姿态与几何手势、33 点人体姿态、带偏航/俯仰/翻滚角的人脸关键点，以及可选的人像分割遮罩 PNG。
+- [`vision.start`](vision.md#vision.start): Starts a live camera vision session (AVCapture) with optional native preview overlay and Core Image beauty/filter/background effects.
+- [`vision.next`](vision.md#vision.next): 等待并返回运行中的视觉会话处理完成的最新感知帧。
+- [`vision.updatePreview`](vision.md#vision.updatePreview): 更新实时摄像头预览叠加层的几何尺寸、镜像、填充模式、圆角半径或可见性。
+- [`vision.setEffects`](vision.md#vision.setEffects): 更新运行中的视觉会话上的实时 Core Image 美颜、色彩滤镜及人像分割背景替换效果。
+- [`vision.stop`](vision.md#vision.stop): 停止运行中的视觉会话，释放摄像头，并移除所有预览叠加层。
 
 ## web
 
 - [`web.evaluate`](web.md#web.evaluate): 在后台加载网页，运行你的 JavaScript 并返回结果。脚本是异步函数的函数体，可以使用 await，并用 return 返回值。每次调用都从空白状态开始，没有 Cookie 或已保存的数据。
 - [`web.getHTML`](web.md#web.getHTML): 在后台加载网页，等网页自身的 JavaScript 运行后返回 HTML。
 - [`web.screenshot`](web.md#web.screenshot): 截取网页并保存为 PNG，存放在“文件”App 的 Cove 文件夹中（Cove SDK/Web）。
+- [`web.download`](web.md#web.download): 将 http 或 https URL 指向的文件直接下载到磁盘。

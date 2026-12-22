@@ -2,15 +2,16 @@
 
 # web: 在后台载入网页
 
-在后台打开网页，读取其中的文本、运行代码或截取网页图片。
+在后台打开网页以读取文本、运行代码、截图或下载文件。
 
-共 3 个方法。在 Python 中先执行 `import cove`，再调用 `cove.web.…`。Node 用法为 `const { web } = require('cove')`。终端用法为 `cove call web.… '<json>'`。
+共 4 个方法。在 Python 中先执行 `import cove`，再调用 `cove.web.…`。Node 用法为 `const { web } = require('cove')`。终端用法为 `cove call web.… '<json>'`。
 
 ## 方法
 
 - [`web.evaluate`](#web.evaluate): 在后台加载网页，运行你的 JavaScript 并返回结果。脚本是异步函数的函数体，可以使用 await，并用 return 返回值。每次调用都从空白状态开始，没有 Cookie 或已保存的数据。
 - [`web.getHTML`](#web.getHTML): 在后台加载网页，等网页自身的 JavaScript 运行后返回 HTML。
 - [`web.screenshot`](#web.screenshot): 截取网页并保存为 PNG，存放在“文件”App 的 Cove 文件夹中（Cove SDK/Web）。
+- [`web.download`](#web.download): 将 http 或 https URL 指向的文件直接下载到磁盘。
 
 ## web
 
@@ -195,4 +196,67 @@ const path = await web.screenshot({ url: 'https://example.com', width: 1024, hei
 
 ```sh
 cove call web.screenshot '{"url":"https://example.com"}'
+```
+
+<a id="web.download"></a>
+
+### web.download
+
+将 http 或 https URL 指向的文件直接下载到磁盘。
+
+**用法**
+
+```python
+cove.web.download(url=…, path=None, headers=None, timeout=60)
+```
+
+```js
+await web.download({ url, path?, headers?, timeout? })
+```
+
+```sh
+cove call web.download '{"url": …}'
+```
+
+**参数**
+
+| 参数 | 类型 | 必填 | 默认值 | 说明 |
+| --- | --- | --- | --- | --- |
+| `url` | string | 是 |  | 要下载的 http 或 https URL。 |
+| `path` | 路径 | 否 |  | 文件的保存位置（如已存在则替换）。默认：~/Cove SDK/Downloads 中的新文件。 |
+| `headers` | object | 否 |  | 以 { name: value } 字符串形式提供的额外 HTTP 请求标头。 |
+| `timeout` | number | 否 | `60` | 等待下载的秒数（最多 600 秒）。 |
+
+文件路径可以是绝对路径，也可以相对于程序所在文件夹。
+
+**返回值**
+
+`object`: { path, size, statusCode, mimeType }：path 为保存的文件路径，size 为写入的字节数，statusCode 为 HTTP 状态码，mimeType 为服务器的 MIME 类型（或 null）。
+
+**错误**
+
+- `invalid-input`: 参数缺失、类型错误或值超出允许范围。
+
+任何调用也可能报 `capability-unavailable`、`busy`、`timeout`、`cancelled` 或 `native-error`。[错误](../concepts.md#errors)
+
+**可用场景**
+
+任何位置：Python、Cove Node、终端、“快捷指令”、小组件按钮与刷新脚本、链接。 超过 600 秒会报 `timeout`。
+
+**引入版本**: Cove 2.60
+
+**示例**
+
+```python
+info = cove.web.download(url="https://example.com/data.json")
+print(info["path"], info["size"])
+```
+
+```js
+const info = await web.download({ url: 'https://example.com/data.json' });
+console.log(info.path, info.size);
+```
+
+```sh
+cove call web.download '{"url":"https://example.com/data.json"}'
 ```

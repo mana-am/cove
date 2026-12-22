@@ -9,13 +9,14 @@ crumb: extension
 
 Show notifications, draw home screen widgets, start Live Activities, add items to Spotlight search, and run scripts from Safari and the share sheet.
 
-26 methods. Python: `import cove`, then `cove.extension.…`. Node: `const { extension } = require('cove')`. Terminal: `cove call extension.… '<json>'`.
+44 methods. Python: `import cove`, then `cove.extension.…`. Node: `const { extension } = require('cove')`. Terminal: `cove call extension.… '<json>'`.
 
 ## Most used
 
 - [`extension.notification.send`](#extension.notification.send): Shows a notification now, after a delay, at a date, or repeating; with buttons, a script to run or a link to open when tapped, a badge and a picture. Asks for permission first when it has never been asked.
-- [`extension.widget.set`](#extension.widget.set): Makes or replaces a home screen widget drawn from a layout. Add the "Cove Script" widget, then edit it to choose this id. Image files the layout names are copied (made smaller); a widget shows the layout until the next set.
-- [`extension.liveActivity.start`](#extension.liveActivity.start): Shows a Live Activity on the lock screen and in the Dynamic Island: an icon, a title, a line of detail, a progress bar and a countdown. iPhone only; Cove must be open (iOS allows starting one only then).
+- [`extension.widget.set`](#extension.widget.set): Makes or replaces a home screen or lock screen widget drawn from a declarative layout. Add the "Cove Script" widget, then edit it to choose this id. Local image files and remote HTTPS image URLs are cached and downscaled automatically.
+- [`extension.liveActivity.start`](#extension.liveActivity.start): Shows a Live Activity on the lock screen and in the Dynamic Island. Supports either a full 8-region declarative node tree (spec / layoutJSON) or lightweight scalar fields (title, detail, progress, icon, color, endDate). iPhone only; Cove must be open.
+- [`extension.appGroup.get`](#extension.appGroup.get): Reads a JSON value from Cove's shared App Group UserDefaults (namespaced under cove.sdk.appgroup.) for sharing data with widgets and extensions.
 
 ## All methods
 
@@ -30,21 +31,39 @@ Show notifications, draw home screen widgets, start Live Activities, add items t
 - [`extension.notification.removeAll`](#extension.notification.removeAll): Cancels every notification your scripts scheduled and removes the shown ones. Cove's own notifications stay.
 - [`extension.spotlight.indexItem`](#extension.spotlight.indexItem): Adds an item to the system search (Spotlight), or updates it. Tapping it in search opens its url, or its file in Cove.
 - [`extension.spotlight.removeItem`](#extension.spotlight.removeItem): Removes an item your scripts added to the system search.
+- [`extension.spotlight.removeDomain`](#extension.spotlight.removeDomain): Removes all Spotlight items your scripts indexed under a given domain.
 - [`extension.spotlight.removeAll`](#extension.spotlight.removeAll): Removes every item your scripts added to the system search.
 - [`extension.spotlight.getItems`](#extension.spotlight.getItems): The items your scripts added to the system search.
-- [`extension.liveActivity.start`](#extension.liveActivity.start): Shows a Live Activity on the lock screen and in the Dynamic Island: an icon, a title, a line of detail, a progress bar and a countdown. iPhone only; Cove must be open (iOS allows starting one only then).
-- [`extension.liveActivity.update`](#extension.liveActivity.update): Changes a running Live Activity. Only the values given change; also works while Cove is in the background.
-- [`extension.liveActivity.end`](#extension.liveActivity.end): Ends a Live Activity, showing a last line of detail.
+- [`extension.appGroup.get`](#extension.appGroup.get): Reads a JSON value from Cove's shared App Group UserDefaults (namespaced under cove.sdk.appgroup.) for sharing data with widgets and extensions.
+- [`extension.appGroup.set`](#extension.appGroup.set): Writes a JSON value to Cove's shared App Group UserDefaults (namespaced under cove.sdk.appgroup.). Passing null removes the key.
+- [`extension.appGroup.remove`](#extension.appGroup.remove): Removes a key from Cove's shared App Group UserDefaults (under cove.sdk.appgroup.).
+- [`extension.appGroup.getKeys`](#extension.appGroup.getKeys): Lists all keys stored under Cove's shared App Group namespace (cove.sdk.appgroup.), without the prefix.
+- [`extension.liveActivity.start`](#extension.liveActivity.start): Shows a Live Activity on the lock screen and in the Dynamic Island. Supports either a full 8-region declarative node tree (spec / layoutJSON) or lightweight scalar fields (title, detail, progress, icon, color, endDate). iPhone only; Cove must be open.
+- [`extension.liveActivity.update`](#extension.liveActivity.update): Changes a running Live Activity. Only the values or layout regions given change (partial 8-region merge); also works while Cove is in the background.
+- [`extension.liveActivity.end`](#extension.liveActivity.end): Ends a Live Activity, optionally showing a final detail line or completion alert.
 - [`extension.liveActivity.list`](#extension.liveActivity.list): The Live Activities your scripts started that iOS still knows about.
 - [`extension.safari.getInput`](#extension.safari.getInput): The web page this run came with, when it was started from Cove's Safari extension: the user picked this script in the extension's menu, or a page script called cove.run(). Scripts in the "Safari Scripts" folder at the top of Cove's folder are offered there.
 - [`extension.safari.setResult`](#extension.safari.setResult): Sends this run's result back to Safari: the extension's menu shows it, and optional JavaScript runs in the page the run came from when the user goes back to Safari (tap ‹ Safari at the top left, or switch apps).
 - [`extension.safari.getScripts`](#extension.safari.getScripts): What Cove's Safari extension finds in the "Safari Scripts" folder at the top of Cove's folder, as it reads it now: page scripts (*.user.js) with the sites they run on, and the Cove scripts its menu offers. Also passes the folder on to the extension at once (Cove does this whenever you leave it, too).
 - [`extension.share.getInput`](#extension.share.getInput): What the user shared to this run from another app: they tapped Share, chose Cove and picked this script, and it ran the next time they opened Cove (the share sheet cannot open Cove itself; after five minutes Cove asks first, after a day it drops the request). Scripts in the "Share Scripts" folder at the top of Cove's folder are offered there. Files and pictures are copied to ~/Cove SDK/Shared.
-- [`extension.widget.set`](#extension.widget.set): Makes or replaces a home screen widget drawn from a layout. Add the "Cove Script" widget, then edit it to choose this id. Image files the layout names are copied (made smaller); a widget shows the layout until the next set.
-- [`extension.widget.get`](#extension.widget.get): One widget your scripts made, with its stored layout (images named by their copies).
+- [`extension.widget.set`](#extension.widget.set): Makes or replaces a home screen or lock screen widget drawn from a declarative layout. Add the "Cove Script" widget, then edit it to choose this id. Local image files and remote HTTPS image URLs are cached and downscaled automatically.
+- [`extension.widget.setWidget`](#extension.widget.setWidget): Mana-compatible alias for extension.widget.set. Defaults id to "default" when omitted.
+- [`extension.widget.setModule`](#extension.widget.setModule): Installs a compiled JavaScript widget module (.widget.tsx bundle) that runs inside the widget extension via JavaScriptCore with safe read-only HTTPS fetch().
+- [`extension.widget.get`](#extension.widget.get): One widget your scripts made, with its stored layout (images named by their copies) and whether it has a JS module.
 - [`extension.widget.list`](#extension.widget.list): The widgets your scripts made.
-- [`extension.widget.remove`](#extension.widget.remove): Deletes a widget's layout and images. Placed widgets showing it say it is gone until a script sets the same id again.
+- [`extension.widget.remove`](#extension.widget.remove): Deletes a widget's layout, JS module, images, interaction state and queued actions. Placed widgets showing it say it is gone until a script sets the same id again.
 - [`extension.widget.reload`](#extension.widget.reload): Asks iOS to redraw the Cove Script widgets now (set already does this), for example after a date or image they show changed.
+- [`extension.widget.reloadKind`](#extension.widget.reloadKind): Reloads WidgetKit timelines for a specific widget kind (such as "CoveScriptWidget" or "CoveRecentRuns").
+- [`extension.widget.getDynamicToggle`](#extension.widget.getDynamicToggle): Reads the persisted boolean state of an in-widget Toggle control.
+- [`extension.widget.setDynamicToggle`](#extension.widget.setDynamicToggle): Sets the persisted boolean state of an in-widget Toggle control and reloads widgets.
+- [`extension.widget.getDynamicCounter`](#extension.widget.getDynamicCounter): Reads the persisted numeric state of an in-widget Stepper / Cycle / Segment control.
+- [`extension.widget.setDynamicCounter`](#extension.widget.setDynamicCounter): Sets the persisted numeric state of an in-widget Stepper / Cycle / Segment control and reloads widgets.
+- [`extension.widget.getActions`](#extension.widget.getActions): Returns queued interactive button, toggle and counter taps recorded by widgets and Live Activities, oldest first.
+- [`extension.widget.waitAction`](#extension.widget.waitAction): Waits for the next interactive tap from a widget or Live Activity and pops it from the queue, or returns null on timeout.
+- [`extension.widget.startLiveActivity`](#extension.widget.startLiveActivity): Mana-compatible alias for extension.liveActivity.start. Starts a Live Activity with either an 8-region declarative node tree (spec) or lightweight scalar fields.
+- [`extension.widget.updateLiveActivity`](#extension.widget.updateLiveActivity): Mana-compatible alias for extension.liveActivity.update. Partially merges updated 8-region layout fields or scalar values into a running Live Activity.
+- [`extension.widget.endLiveActivity`](#extension.widget.endLiveActivity): Mana-compatible alias for extension.liveActivity.end. Ends one Live Activity by id (or all running script Live Activities when id is omitted), with optional completion alert.
+- [`extension.widget.listActivities`](#extension.widget.listActivities): Mana-compatible alias for extension.liveActivity.list. Lists running script Live Activities.
 
 ## extension.notification
 
@@ -513,8 +532,8 @@ Adds an item to the system search (Spotlight), or updates it. Tapping it in sear
 
 **Usage**
 
-- Python: `cove.extension.spotlight.index_item(id=…, title=…, description=None, keywords=None, url=None, path=None)`
-- Node: `await extension.spotlight.indexItem({ id, title, description?, keywords?, url?, path? })`
+- Python: `cove.extension.spotlight.index_item(id=…, title=…, description=None, keywords=None, domain=None, url=None, path=None)`
+- Node: `await extension.spotlight.indexItem({ id, title, description?, keywords?, domain?, url?, path? })`
 - Terminal: `cove call extension.spotlight.indexItem '{"id": …, "title": …}'`
 
 **Parameters**
@@ -525,6 +544,7 @@ Adds an item to the system search (Spotlight), or updates it. Tapping it in sear
 | `title` | string | yes |  | What the search shows and finds. |
 | `description` | string | no |  | A line under the title, also searched. |
 | `keywords` | array | no |  | More words that find it. |
+| `domain` | string | no |  | Optional domain group name so items can be removed together with removeDomain(). |
 | `url` | string | no |  | A link to open when it is tapped. |
 | `path` | path | no |  | Or a file to open in Cove when it is tapped. A path, relative to the program's folder unless it starts with /. |
 
@@ -608,6 +628,54 @@ await extension.spotlight.removeItem({ id: 'report' });
 cove call extension.spotlight.removeItem '{"id":"report"}'
 ```
 
+<a id="extension.spotlight.removeDomain"></a>
+
+### extension.spotlight.removeDomain
+
+Removes all Spotlight items your scripts indexed under a given domain.
+
+**Usage**
+
+- Python: `cove.extension.spotlight.remove_domain(domain=…)`
+- Node: `await extension.spotlight.removeDomain({ domain })`
+- Terminal: `cove call extension.spotlight.removeDomain '{"domain": …}'`
+
+**Parameters**
+
+| Parameter | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `domain` | string | yes |  | The domain name given to indexItem(). |
+
+**Returns**
+
+Nothing (null).
+
+**Errors**
+
+- `invalid-input`: a parameter is missing, has the wrong type or a value it cannot take.
+
+Any call can also end with `capability-unavailable`, `busy`, `timeout`, `cancelled` or `native-error`: see [Errors](https://coveide.app/docs/concepts/#errors).
+
+**Where it works**
+
+Anywhere: Python, Cove Node, the terminal, Shortcuts, widget buttons and refresh scripts, links. It gives up after 30 seconds (`timeout`).
+
+**Since**: Cove 2.60
+
+**Example**
+
+```python
+cove.extension.spotlight.remove_domain(domain="notes")
+```
+
+```js
+await extension.spotlight.removeDomain({ domain: 'notes' });
+```
+
+```sh
+cove call extension.spotlight.removeDomain '{"domain":"notes"}'
+```
+
 <a id="extension.spotlight.removeAll"></a>
 
 ### extension.spotlight.removeAll
@@ -670,7 +738,7 @@ No parameters.
 
 **Returns**
 
-`array`: [{ id, title, description, keywords, url, path, date }], by id; path is absolute.
+`array`: [{ id, title, description, keywords, domain, url, path, date }], by id; path is absolute.
 
 **Errors**
 
@@ -697,30 +765,226 @@ for (const item of await extension.spotlight.getItems()) console.log(item.id, it
 cove call extension.spotlight.getItems | jq .
 ```
 
+## extension.appGroup
+
+<a id="extension.appGroup.get"></a>
+
+### extension.appGroup.get
+
+Reads a JSON value from Cove's shared App Group UserDefaults (namespaced under cove.sdk.appgroup.) for sharing data with widgets and extensions.
+
+**Usage**
+
+- Python: `cove.extension.app_group.get(key=…)`
+- Node: `await extension.appGroup.get({ key })`
+- Terminal: `cove call extension.appGroup.get '{"key": …}'`
+
+**Parameters**
+
+| Parameter | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `key` | string | yes |  | Key name (stored under cove.sdk.appgroup.<key>). |
+
+**Returns**
+
+`any`: The stored JSON value, or null if not set.
+
+**Errors**
+
+- `invalid-input`: a parameter is missing, has the wrong type or a value it cannot take.
+
+Any call can also end with `capability-unavailable`, `busy`, `timeout`, `cancelled` or `native-error`: see [Errors](https://coveide.app/docs/concepts/#errors).
+
+**Where it works**
+
+Anywhere: Python, Cove Node, the terminal, Shortcuts, widget buttons and refresh scripts, links. It gives up after 30 seconds (`timeout`).
+
+**Since**: Cove 2.60
+
+**Example**
+
+```python
+val = cove.extension.app_group.get(key="dashboard")
+```
+
+```js
+const val = await extension.appGroup.get({ key: 'dashboard' });
+```
+
+```sh
+cove call extension.appGroup.get '{"key":"dashboard"}'
+```
+
+<a id="extension.appGroup.set"></a>
+
+### extension.appGroup.set
+
+Writes a JSON value to Cove's shared App Group UserDefaults (namespaced under cove.sdk.appgroup.). Passing null removes the key.
+
+**Usage**
+
+- Python: `cove.extension.app_group.set(key=…, value=None)`
+- Node: `await extension.appGroup.set({ key, value? })`
+- Terminal: `cove call extension.appGroup.set '{"key": …}'`
+
+**Parameters**
+
+| Parameter | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `key` | string | yes |  | Key name (stored under cove.sdk.appgroup.<key>). |
+| `value` | any | no |  | JSON-serializable value to store, or null to remove the key. |
+
+**Returns**
+
+Nothing (null).
+
+**Errors**
+
+- `invalid-input`: a parameter is missing, has the wrong type or a value it cannot take.
+
+Any call can also end with `capability-unavailable`, `busy`, `timeout`, `cancelled` or `native-error`: see [Errors](https://coveide.app/docs/concepts/#errors).
+
+**Where it works**
+
+Anywhere: Python, Cove Node, the terminal, Shortcuts, widget buttons and refresh scripts, links. It gives up after 30 seconds (`timeout`).
+
+**Since**: Cove 2.60
+
+**Example**
+
+```python
+cove.extension.app_group.set(key="dashboard", value={"count": 42})
+```
+
+```js
+await extension.appGroup.set({ key: 'dashboard', value: { count: 42 } });
+```
+
+```sh
+cove call extension.appGroup.set '{"key":"dashboard","value":{"count":42}}'
+```
+
+<a id="extension.appGroup.remove"></a>
+
+### extension.appGroup.remove
+
+Removes a key from Cove's shared App Group UserDefaults (under cove.sdk.appgroup.).
+
+**Usage**
+
+- Python: `cove.extension.app_group.remove(key=…)`
+- Node: `await extension.appGroup.remove({ key })`
+- Terminal: `cove call extension.appGroup.remove '{"key": …}'`
+
+**Parameters**
+
+| Parameter | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `key` | string | yes |  | Key name to remove. |
+
+**Returns**
+
+Nothing (null).
+
+**Errors**
+
+- `invalid-input`: a parameter is missing, has the wrong type or a value it cannot take.
+
+Any call can also end with `capability-unavailable`, `busy`, `timeout`, `cancelled` or `native-error`: see [Errors](https://coveide.app/docs/concepts/#errors).
+
+**Where it works**
+
+Anywhere: Python, Cove Node, the terminal, Shortcuts, widget buttons and refresh scripts, links. It gives up after 30 seconds (`timeout`).
+
+**Since**: Cove 2.60
+
+**Example**
+
+```python
+cove.extension.app_group.remove(key="dashboard")
+```
+
+```js
+await extension.appGroup.remove({ key: 'dashboard' });
+```
+
+```sh
+cove call extension.appGroup.remove '{"key":"dashboard"}'
+```
+
+<a id="extension.appGroup.getKeys"></a>
+
+### extension.appGroup.getKeys
+
+Lists all keys stored under Cove's shared App Group namespace (cove.sdk.appgroup.), without the prefix.
+
+**Usage**
+
+- Python: `cove.extension.app_group.get_keys()`
+- Node: `await extension.appGroup.getKeys()`
+- Terminal: `cove call extension.appGroup.getKeys`
+
+**Parameters**
+
+No parameters.
+
+**Returns**
+
+`array`: Sorted list of key names.
+
+**Errors**
+
+Any call can also end with `capability-unavailable`, `busy`, `timeout`, `cancelled` or `native-error`: see [Errors](https://coveide.app/docs/concepts/#errors).
+
+**Where it works**
+
+Anywhere: Python, Cove Node, the terminal, Shortcuts, widget buttons and refresh scripts, links. It gives up after 30 seconds (`timeout`).
+
+**Since**: Cove 2.60
+
+**Example**
+
+```python
+print(cove.extension.app_group.get_keys())
+```
+
+```js
+console.log(await extension.appGroup.getKeys());
+```
+
+```sh
+cove call extension.appGroup.getKeys
+```
+
 ## extension.liveActivity
 
 <a id="extension.liveActivity.start"></a>
 
 ### extension.liveActivity.start
 
-Shows a Live Activity on the lock screen and in the Dynamic Island: an icon, a title, a line of detail, a progress bar and a countdown. iPhone only; Cove must be open (iOS allows starting one only then).
+Shows a Live Activity on the lock screen and in the Dynamic Island. Supports either a full 8-region declarative node tree (spec / layoutJSON) or lightweight scalar fields (title, detail, progress, icon, color, endDate). iPhone only; Cove must be open.
 
 **Usage**
 
-- Python: `cove.extension.live_activity.start(title=…, detail=None, progress=None, icon=None, color=None, end_date=None)`
-- Node: `await extension.liveActivity.start({ title, detail?, progress?, icon?, color?, endDate? })`
-- Terminal: `cove call extension.liveActivity.start '{"title": …}'`
+- Python: `cove.extension.live_activity.start(title=None, detail=None, progress=None, icon=None, color=None, end_date=None, spec=None, layout_json=None, name=None, background_tint=None, stale_seconds=None)`
+- Node: `await extension.liveActivity.start({ title?, detail?, progress?, icon?, color?, endDate?, spec?, layoutJSON?, name?, backgroundTint?, staleSeconds? })`
+- Terminal: `cove call extension.liveActivity.start ['{…}']`
 
 **Parameters**
 
 | Parameter | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
-| `title` | string | yes |  | The first line. |
+| `title` | string | no |  | The first line (required when not providing spec, layoutJSON or region nodes). |
 | `detail` | string | no |  | A line under the title ("" removes it). |
 | `progress` | number | no |  | From 0 to 1, drawn as a bar. |
 | `icon` | string | no |  | An SF Symbol name, such as "timer" or "bolt.fill". |
 | `color` | string | no |  | The icon's and bar's color: "#RRGGBB" or a name such as orange. |
 | `endDate` (Python `end_date`) | string | no |  | Counts down to this date (ISO 8601 text such as 2026-12-15T18:30:00). |
+| `spec` | object | no |  | 8-region declarative layout: {lockScreen?, expandedLeading?, expandedTrailing?, expandedCenter?, expandedBottom?, compactLeading?, compactTrailing?, minimal?, backgroundTint?, staleSeconds?}. |
+| `layoutJSON` (Python `layout_json`) | string | no |  | Pre-serialized JSON string of the 8-region layout. |
+| `name` | string | no |  | Optional activity name / widgetId used to route interactive button taps. |
+| `backgroundTint` (Python `background_tint`) | string | no |  | Lock screen background tint color (named, hex, or light\|dark). |
+| `staleSeconds` (Python `stale_seconds`) | number | no |  | Seconds after which iOS marks the Live Activity stale. |
 
 **Returns**
 
@@ -759,12 +1023,12 @@ cove call extension.liveActivity.start '{"title":"Build","icon":"hammer"}'
 
 ### extension.liveActivity.update
 
-Changes a running Live Activity. Only the values given change; also works while Cove is in the background.
+Changes a running Live Activity. Only the values or layout regions given change (partial 8-region merge); also works while Cove is in the background.
 
 **Usage**
 
-- Python: `cove.extension.live_activity.update(id=…, title=None, detail=None, progress=None, icon=None, color=None, end_date=None)`
-- Node: `await extension.liveActivity.update({ id, title?, detail?, progress?, icon?, color?, endDate? })`
+- Python: `cove.extension.live_activity.update(id=…, title=None, detail=None, progress=None, icon=None, color=None, end_date=None, spec=None, layout_json=None, background_tint=None, stale_seconds=None, alert=None)`
+- Node: `await extension.liveActivity.update({ id, title?, detail?, progress?, icon?, color?, endDate?, spec?, layoutJSON?, backgroundTint?, staleSeconds?, alert? })`
 - Terminal: `cove call extension.liveActivity.update '{"id": …}'`
 
 **Parameters**
@@ -778,6 +1042,11 @@ Changes a running Live Activity. Only the values given change; also works while 
 | `icon` | string | no |  | An SF Symbol name, such as "timer" or "bolt.fill". |
 | `color` | string | no |  | The icon's and bar's color: "#RRGGBB" or a name such as orange. |
 | `endDate` (Python `end_date`) | string | no |  | Counts down to this date (ISO 8601 text such as 2026-12-15T18:30:00). |
+| `spec` | object | no |  | Partial or full 8-region layout to merge over the current layout. |
+| `layoutJSON` (Python `layout_json`) | string | no |  | Pre-serialized JSON string of the 8-region layout. |
+| `backgroundTint` (Python `background_tint`) | string | no |  | Updated lock screen background tint color. |
+| `staleSeconds` (Python `stale_seconds`) | number | no |  | Updated stale timeout in seconds. |
+| `alert` | object | no |  | Optional alert {title, body} delivered with the update. |
 
 **Returns**
 
@@ -813,12 +1082,12 @@ cove call extension.liveActivity.update '{"id":"<id>","progress":0.5}'
 
 ### extension.liveActivity.end
 
-Ends a Live Activity, showing a last line of detail.
+Ends a Live Activity, optionally showing a final detail line or completion alert.
 
 **Usage**
 
-- Python: `cove.extension.live_activity.end(id=…, detail=None, dismiss="after")`
-- Node: `await extension.liveActivity.end({ id, detail?, dismiss? })`
+- Python: `cove.extension.live_activity.end(id=…, detail=None, dismiss="after", dismiss_after=None, alert=None)`
+- Node: `await extension.liveActivity.end({ id, detail?, dismiss?, dismissAfter?, alert? })`
 - Terminal: `cove call extension.liveActivity.end '{"id": …}'`
 
 **Parameters**
@@ -828,6 +1097,8 @@ Ends a Live Activity, showing a last line of detail.
 | `id` | string | yes |  | The id start() returned. |
 | `detail` | string | no |  | The last line to show. |
 | `dismiss` | string | no | `"after"` | now removes it at once; after leaves it on the lock screen for a while (iOS decides, up to 4 hours). One of: `now`, `after`. |
+| `dismissAfter` (Python `dismiss_after`) | number | no |  | Optional custom number of seconds to keep the ended activity on the lock screen. |
+| `alert` | object | no |  | Optional completion alert {title, body} delivered when ending. |
 
 **Returns**
 
@@ -877,7 +1148,7 @@ No parameters.
 
 **Returns**
 
-`array`: [{ id, state, title, detail, progress, icon, color, endDate }]; state is active, stale, ended or dismissed.
+`array`: [{ id, name?, state, isStale, title, detail?, progress?, icon?, color?, endDate?, backgroundTint?, hasLayout }]; state is active, stale, ended or dismissed.
 
 **Errors**
 
@@ -1115,12 +1386,12 @@ cove call extension.share.getInput | jq -r '.[]?.type'
 
 ### extension.widget.set
 
-Makes or replaces a home screen widget drawn from a layout. Add the "Cove Script" widget, then edit it to choose this id. Image files the layout names are copied (made smaller); a widget shows the layout until the next set.
+Makes or replaces a home screen or lock screen widget drawn from a declarative layout. Add the "Cove Script" widget, then edit it to choose this id. Local image files and remote HTTPS image URLs are cached and downscaled automatically.
 
 **Usage**
 
-- Python: `cove.extension.widget.set(id=…, spec=…, refresh=None)`
-- Node: `await extension.widget.set({ id, spec, refresh? })`
+- Python: `cove.extension.widget.set(id=…, spec=…, refresh=None, variant=None)`
+- Node: `await extension.widget.set({ id, spec, refresh?, variant? })`
 - Terminal: `cove call extension.widget.set '{"id": …, "spec": …}'`
 
 **Parameters**
@@ -1128,8 +1399,9 @@ Makes or replaces a home screen widget drawn from a layout. Add the "Cove Script
 | Parameter | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
 | `id` | string | yes |  | The widget's name, shown when the user chooses it: letters, digits, '.', '_' and '-', up to 64. |
-| `spec` | object | yes |  | The layout: {content: node, families?: {systemSmall: node, systemMedium, systemLarge, systemExtraLarge, accessoryRectangular, accessoryCircular, accessoryInline}, background?: color, url?: link opened on tap}. A node is {type, ...props, children?}. Types: vstack, hstack, zstack (spacing, alignment); text (text, size, font, weight, design: default\|rounded\|monospaced\|serif, color, alignment, lineLimit, minimumScaleFactor); symbol (name: an SF Symbol, size, color); image (path: an image file, contentMode: fill\|fit, width, height); spacer (length); divider; date (date, style: timer\|relative\|time\|date\|offset); gauge (value, min, max, label, text, style: circular\|linear, color); progress (value, total, label, style, color); button (script, args, children or title: runs a script without opening Cove); link (url, children). Every node also takes padding, frame {width, height, minWidth, minHeight, maxWidth, maxHeight (a number or "infinity"), alignment}, background, cornerRadius, opacity and foreground. Colors are "#RRGGBB", "#RRGGBBAA" or names (red, blue, secondary, accent, background, ...); a list of colors is a gradient. Unknown types and props are ignored. |
+| `spec` | object | yes |  | The layout: {small?, medium?, large?, extraLarge?, accessoryRectangular?, accessoryCircular?, accessoryInline?, content?, families?: {systemSmall, systemMedium, systemLarge, systemExtraLarge, accessoryRectangular, accessoryCircular, accessoryInline}, containerBackground?: color\|light\|dark\|material:*\|gradient, background?: color, privacySensitive?: boolean, relevance?: {score, duration?}, dataSource?: [{type, bind, ...}], sampleData?: object, timeline?: [{afterSeconds, small?, medium?, large?, extraLarge?, content?}], url?: link}. A node is {type, value?, props?, children?, action?, url?} (flat props are also accepted). Types: vstack, hstack, zstack, grid, gridRow, text (with 12 format modes), richText, textRun, symbol, image (SF Symbol, remote https url, local path, data:, asset:), spacer, divider, containerRelativeShape, accessoryWidgetBackground, date (with until/pauseTime/countsDown/showsHours), gauge (circular/circularCapacity/linear/linearCapacity, gradient tint), progress, progressview (static or timerStart/timerEnd live bar), chart (line/bar/area/point), shape (rect/roundedRect/circle/ellipse/capsule/polygon/star), path (SVG M/L/H/V/Z), linearGradient, radialGradient, angularGradient, gradientStop, button (script/args, action/payload/opensApp, step/stepInitial/stepMin/stepMax/stepWrap, or setValue), toggle (action, isOn), link (url). Supports 50+ modifiers (colors, hex, light\|dark, foregroundGradient, material:*, glass, backgroundImage, padding, frame, cornerRadius, clipShape, border, shadow, offset, opacity, accessibility, privacySensitive, widgetAccentable, widgetURL, invalidatableContent, id, contentTransition, transition, animation) and ${...} JS binding expressions. |
 | `refresh` | object | no |  | {script, minutes, args?}: a script Cove runs in the background about every `minutes` (at least 15; iOS decides when, often later) to call set again. |
+| `variant` | string | no |  | Optional variant tag used to namespace interactive toggle/counter state and action records. |
 
 **Returns**
 
@@ -1151,12 +1423,11 @@ Anywhere: Python, Cove Node, the terminal, Shortcuts, widget buttons and refresh
 
 ```python
 cove.extension.widget.set(id="water", spec={
-    "background": "#E8F4FF",
-    "content": {"type": "vstack", "alignment": "leading", "spacing": 6, "children": [
-        {"type": "symbol", "name": "drop.fill", "size": 24, "color": "blue"},
-        {"type": "text", "text": "5 of 8 glasses", "size": 18, "weight": "bold"},
-        {"type": "progress", "value": 5, "total": 8},
-        {"type": "button", "script": "water/add.py", "title": "+1 glass"},
+    "containerBackground": "#E8F4FF|#0B192C",
+    "small": {"type": "vstack", "props": {"alignment": "leading", "spacing": 6}, "children": [
+        {"type": "image", "value": "drop.fill", "props": {"size": 24, "color": "blue"}},
+        {"type": "text", "value": "${state.cups ?? 5} / 8", "props": {"size": 24, "weight": "bold", "fontDesign": "rounded"}},
+        {"type": "button", "action": "cups", "props": {"step": 1, "stepInitial": 5, "stepMax": 8}, "children": [{"type": "text", "value": "+1"}]},
     ]},
 })
 ```
@@ -1164,23 +1435,127 @@ cove.extension.widget.set(id="water", spec={
 ```js
 await extension.widget.set({
   id: 'water',
-  spec: { content: { type: 'vstack', children: [
-    { type: 'text', text: '5 of 8 glasses', weight: 'bold' },
-    { type: 'progress', value: 5, total: 8 },
+  spec: { small: { type: 'vstack', children: [
+    { type: 'text', value: '5 of 8 glasses', props: { weight: 'bold' } },
+    { type: 'progressview', props: { current: 5, total: 8 } },
   ] } },
   refresh: { script: 'water/update.js', minutes: 60 },
 });
 ```
 
 ```sh
-cove call extension.widget.set '{"id":"hello","spec":{"content":{"type":"text","text":"Hello"}}}'
+cove call extension.widget.set '{"id":"hello","spec":{"small":{"type":"text","value":"Hello"}}}'
+```
+
+<a id="extension.widget.setWidget"></a>
+
+### extension.widget.setWidget
+
+Mana-compatible alias for extension.widget.set. Defaults id to "default" when omitted.
+
+**Usage**
+
+- Python: `cove.extension.widget.set_widget(spec=…, id="default", variant=None, refresh=None)`
+- Node: `await extension.widget.setWidget({ spec, id?, variant?, refresh? })`
+- Terminal: `cove call extension.widget.setWidget '{"spec": …}'`
+
+**Parameters**
+
+| Parameter | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `spec` | object | yes |  | The widget layout spec (same format as extension.widget.set). |
+| `id` | string | no | `"default"` | The widget's id. Default: "default". |
+| `variant` | string | no |  | Optional variant tag for interaction state and action routing. |
+| `refresh` | object | no |  | Optional background refresh script config {script, minutes, args?}. |
+
+**Returns**
+
+`string`: The stored widget id.
+
+**Errors**
+
+- `invalid-input`: a parameter is missing, has the wrong type or a value it cannot take.
+
+Any call can also end with `capability-unavailable`, `busy`, `timeout`, `cancelled` or `native-error`: see [Errors](https://coveide.app/docs/concepts/#errors).
+
+**Where it works**
+
+Anywhere: Python, Cove Node, the terminal, Shortcuts, widget buttons and refresh scripts, links. It gives up after 60 seconds (`timeout`).
+
+**Since**: Cove 2.60
+
+**Example**
+
+```python
+cove.extension.widget.set_widget(spec={"small": {"type": "text", "value": "Hello"}})
+```
+
+```js
+await extension.widget.setWidget({ spec: { small: { type: 'text', value: 'Hello' } } });
+```
+
+```sh
+cove call extension.widget.setWidget '{"spec":{"small":{"type":"text","value":"Hello"}}}'
+```
+
+<a id="extension.widget.setModule"></a>
+
+### extension.widget.setModule
+
+Installs a compiled JavaScript widget module (.widget.tsx bundle) that runs inside the widget extension via JavaScriptCore with safe read-only HTTPS fetch().
+
+**Usage**
+
+- Python: `cove.extension.widget.set_module(id=…, code=None, path=None, variant=None)`
+- Node: `await extension.widget.setModule({ id, code?, path?, variant? })`
+- Terminal: `cove call extension.widget.setModule '{"id": …}'`
+
+**Parameters**
+
+| Parameter | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `id` | string | yes |  | The widget's id (1 to 64 letters, digits, '.', '_' or '-'). |
+| `code` | string | no |  | Compiled JavaScript bundle source exporting global renderWidget(family, context) or __widget.default(family, context). Provide either code or path. |
+| `path` | path | no |  | Path to a compiled JavaScript bundle file. Provide either code or path. |
+| `variant` | string | no |  | Optional variant tag for interaction state. |
+
+File paths may be absolute or relative to the program's folder.
+
+**Returns**
+
+`string`: The stored widget id.
+
+**Errors**
+
+- `invalid-input`: a parameter is missing, has the wrong type or a value it cannot take.
+
+Any call can also end with `capability-unavailable`, `busy`, `timeout`, `cancelled` or `native-error`: see [Errors](https://coveide.app/docs/concepts/#errors).
+
+**Where it works**
+
+Anywhere: Python, Cove Node, the terminal, Shortcuts, widget buttons and refresh scripts, links. It gives up after 30 seconds (`timeout`).
+
+**Since**: Cove 2.60
+
+**Example**
+
+```python
+cove.extension.widget.set_module(id="clock", code="function renderWidget(f){return {node:{type:'text',value:new Date().toLocaleTimeString()},privacySensitive:false};}")
+```
+
+```js
+await extension.widget.setModule({ id: 'clock', path: 'dist/clock.widget.js' });
+```
+
+```sh
+cove call extension.widget.setModule '{"id":"clock","code":"function renderWidget(){return {node:{type:\"text\",value:\"Hi\"},privacySensitive:false};}"}'
 ```
 
 <a id="extension.widget.get"></a>
 
 ### extension.widget.get
 
-One widget your scripts made, with its stored layout (images named by their copies).
+One widget your scripts made, with its stored layout (images named by their copies) and whether it has a JS module.
 
 **Usage**
 
@@ -1196,7 +1571,7 @@ One widget your scripts made, with its stored layout (images named by their copi
 
 **Returns**
 
-`object or null`: { id, spec, updated, refresh?, refreshed? }, or null when there is no such widget.
+`object or null`: { id, spec?, hasModule, updated, variant?, refresh?, refreshed? }, or null when there is no such widget.
 
 **Errors**
 
@@ -1242,7 +1617,7 @@ No parameters.
 
 **Returns**
 
-`array`: [{ id, updated, refresh?, refreshed? }], dates as ISO 8601 text.
+`array`: [{ id, hasModule, updated, variant?, refresh?, refreshed? }], dates as ISO 8601 text.
 
 **Errors**
 
@@ -1273,7 +1648,7 @@ cove call extension.widget.list | jq -r '.[].id'
 
 ### extension.widget.remove
 
-Deletes a widget's layout and images. Placed widgets showing it say it is gone until a script sets the same id again.
+Deletes a widget's layout, JS module, images, interaction state and queued actions. Placed widgets showing it say it is gone until a script sets the same id again.
 
 **Usage**
 
@@ -1363,4 +1738,562 @@ await extension.widget.reload();
 
 ```sh
 cove call extension.widget.reload
+```
+
+<a id="extension.widget.reloadKind"></a>
+
+### extension.widget.reloadKind
+
+Reloads WidgetKit timelines for a specific widget kind (such as "CoveScriptWidget" or "CoveRecentRuns").
+
+**Usage**
+
+- Python: `cove.extension.widget.reload_kind(kind=…)`
+- Node: `await extension.widget.reloadKind({ kind })`
+- Terminal: `cove call extension.widget.reloadKind '{"kind": …}'`
+
+**Parameters**
+
+| Parameter | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `kind` | string | yes |  | The WidgetKit kind string to reload. |
+
+**Returns**
+
+Nothing (null).
+
+**Errors**
+
+- `invalid-input`: a parameter is missing, has the wrong type or a value it cannot take.
+
+Any call can also end with `capability-unavailable`, `busy`, `timeout`, `cancelled` or `native-error`: see [Errors](https://coveide.app/docs/concepts/#errors).
+
+**Where it works**
+
+Anywhere: Python, Cove Node, the terminal, Shortcuts, widget buttons and refresh scripts, links. It gives up after 30 seconds (`timeout`).
+
+**Since**: Cove 2.60
+
+**Example**
+
+```python
+cove.extension.widget.reload_kind(kind="CoveScriptWidget")
+```
+
+```js
+await extension.widget.reloadKind({ kind: 'CoveScriptWidget' });
+```
+
+```sh
+cove call extension.widget.reloadKind '{"kind":"CoveScriptWidget"}'
+```
+
+<a id="extension.widget.getDynamicToggle"></a>
+
+### extension.widget.getDynamicToggle
+
+Reads the persisted boolean state of an in-widget Toggle control.
+
+**Usage**
+
+- Python: `cove.extension.widget.get_dynamic_toggle(toggle_id=…, id="default", variant=None)`
+- Node: `await extension.widget.getDynamicToggle({ toggleId, id?, variant? })`
+- Terminal: `cove call extension.widget.getDynamicToggle '{"toggleId": …}'`
+
+**Parameters**
+
+| Parameter | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `toggleId` (Python `toggle_id`) | string | yes |  | The toggle's action / toggleId key. |
+| `id` | string | no | `"default"` | The widget's id. Default: "default". |
+| `variant` | string | no |  | Optional widget variant. |
+
+**Returns**
+
+`boolean`: The stored boolean state (false if never toggled).
+
+**Errors**
+
+- `invalid-input`: a parameter is missing, has the wrong type or a value it cannot take.
+
+Any call can also end with `capability-unavailable`, `busy`, `timeout`, `cancelled` or `native-error`: see [Errors](https://coveide.app/docs/concepts/#errors).
+
+**Where it works**
+
+Anywhere: Python, Cove Node, the terminal, Shortcuts, widget buttons and refresh scripts, links. It gives up after 30 seconds (`timeout`).
+
+**Since**: Cove 2.60
+
+**Example**
+
+```python
+is_on = cove.extension.widget.get_dynamic_toggle(id="habits", toggle_id="meditate")
+```
+
+```js
+const isOn = await extension.widget.getDynamicToggle({ id: 'habits', toggleId: 'meditate' });
+```
+
+```sh
+cove call extension.widget.getDynamicToggle '{"id":"habits","toggleId":"meditate"}'
+```
+
+<a id="extension.widget.setDynamicToggle"></a>
+
+### extension.widget.setDynamicToggle
+
+Sets the persisted boolean state of an in-widget Toggle control and reloads widgets.
+
+**Usage**
+
+- Python: `cove.extension.widget.set_dynamic_toggle(toggle_id=…, value=…, id="default", variant=None)`
+- Node: `await extension.widget.setDynamicToggle({ toggleId, value, id?, variant? })`
+- Terminal: `cove call extension.widget.setDynamicToggle '{"toggleId": …, "value": …}'`
+
+**Parameters**
+
+| Parameter | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `toggleId` (Python `toggle_id`) | string | yes |  | The toggle's action / toggleId key. |
+| `value` | boolean | yes |  | The new boolean state. |
+| `id` | string | no | `"default"` | The widget's id. Default: "default". |
+| `variant` | string | no |  | Optional widget variant. |
+
+**Returns**
+
+Nothing (null).
+
+**Errors**
+
+- `invalid-input`: a parameter is missing, has the wrong type or a value it cannot take.
+
+Any call can also end with `capability-unavailable`, `busy`, `timeout`, `cancelled` or `native-error`: see [Errors](https://coveide.app/docs/concepts/#errors).
+
+**Where it works**
+
+Anywhere: Python, Cove Node, the terminal, Shortcuts, widget buttons and refresh scripts, links. It gives up after 30 seconds (`timeout`).
+
+**Since**: Cove 2.60
+
+**Example**
+
+```python
+cove.extension.widget.set_dynamic_toggle(id="habits", toggle_id="meditate", value=True)
+```
+
+```js
+await extension.widget.setDynamicToggle({ id: 'habits', toggleId: 'meditate', value: true });
+```
+
+```sh
+cove call extension.widget.setDynamicToggle '{"id":"habits","toggleId":"meditate","value":true}'
+```
+
+<a id="extension.widget.getDynamicCounter"></a>
+
+### extension.widget.getDynamicCounter
+
+Reads the persisted numeric state of an in-widget Stepper / Cycle / Segment control.
+
+**Usage**
+
+- Python: `cove.extension.widget.get_dynamic_counter(action_id=…, id="default", variant=None)`
+- Node: `await extension.widget.getDynamicCounter({ actionId, id?, variant? })`
+- Terminal: `cove call extension.widget.getDynamicCounter '{"actionId": …}'`
+
+**Parameters**
+
+| Parameter | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `actionId` (Python `action_id`) | string | yes |  | The counter's actionId key. |
+| `id` | string | no | `"default"` | The widget's id. Default: "default". |
+| `variant` | string | no |  | Optional widget variant. |
+
+**Returns**
+
+`number`: The stored numeric counter value (0 if untouched).
+
+**Errors**
+
+- `invalid-input`: a parameter is missing, has the wrong type or a value it cannot take.
+
+Any call can also end with `capability-unavailable`, `busy`, `timeout`, `cancelled` or `native-error`: see [Errors](https://coveide.app/docs/concepts/#errors).
+
+**Where it works**
+
+Anywhere: Python, Cove Node, the terminal, Shortcuts, widget buttons and refresh scripts, links. It gives up after 30 seconds (`timeout`).
+
+**Since**: Cove 2.60
+
+**Example**
+
+```python
+cups = cove.extension.widget.get_dynamic_counter(id="water", action_id="cups")
+```
+
+```js
+const cups = await extension.widget.getDynamicCounter({ id: 'water', actionId: 'cups' });
+```
+
+```sh
+cove call extension.widget.getDynamicCounter '{"id":"water","actionId":"cups"}'
+```
+
+<a id="extension.widget.setDynamicCounter"></a>
+
+### extension.widget.setDynamicCounter
+
+Sets the persisted numeric state of an in-widget Stepper / Cycle / Segment control and reloads widgets.
+
+**Usage**
+
+- Python: `cove.extension.widget.set_dynamic_counter(action_id=…, value=…, id="default", variant=None)`
+- Node: `await extension.widget.setDynamicCounter({ actionId, value, id?, variant? })`
+- Terminal: `cove call extension.widget.setDynamicCounter '{"actionId": …, "value": …}'`
+
+**Parameters**
+
+| Parameter | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `actionId` (Python `action_id`) | string | yes |  | The counter's actionId key. |
+| `value` | number | yes |  | The new finite numeric value. |
+| `id` | string | no | `"default"` | The widget's id. Default: "default". |
+| `variant` | string | no |  | Optional widget variant. |
+
+**Returns**
+
+Nothing (null).
+
+**Errors**
+
+- `invalid-input`: a parameter is missing, has the wrong type or a value it cannot take.
+
+Any call can also end with `capability-unavailable`, `busy`, `timeout`, `cancelled` or `native-error`: see [Errors](https://coveide.app/docs/concepts/#errors).
+
+**Where it works**
+
+Anywhere: Python, Cove Node, the terminal, Shortcuts, widget buttons and refresh scripts, links. It gives up after 30 seconds (`timeout`).
+
+**Since**: Cove 2.60
+
+**Example**
+
+```python
+cove.extension.widget.set_dynamic_counter(id="water", action_id="cups", value=6)
+```
+
+```js
+await extension.widget.setDynamicCounter({ id: 'water', actionId: 'cups', value: 6 });
+```
+
+```sh
+cove call extension.widget.setDynamicCounter '{"id":"water","actionId":"cups","value":6}'
+```
+
+<a id="extension.widget.getActions"></a>
+
+### extension.widget.getActions
+
+Returns queued interactive button, toggle and counter taps recorded by widgets and Live Activities, oldest first.
+
+**Usage**
+
+- Python: `cove.extension.widget.get_actions(id=None, variant=None, clear=False)`
+- Node: `await extension.widget.getActions({ id?, variant?, clear? })`
+- Terminal: `cove call extension.widget.getActions ['{…}']`
+
+**Parameters**
+
+| Parameter | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `id` | string | no |  | Filter to actions from this widget id. |
+| `variant` | string | no |  | Filter to actions from this variant. |
+| `clear` | boolean | no | `false` | Remove the returned actions from the queue. |
+
+**Returns**
+
+`array`: [{ id, widgetId, actionId, payload?, variant, timestamp, opensApp }].
+
+**Errors**
+
+- `invalid-input`: a parameter is missing, has the wrong type or a value it cannot take.
+
+Any call can also end with `capability-unavailable`, `busy`, `timeout`, `cancelled` or `native-error`: see [Errors](https://coveide.app/docs/concepts/#errors).
+
+**Where it works**
+
+Anywhere: Python, Cove Node, the terminal, Shortcuts, widget buttons and refresh scripts, links. It gives up after 30 seconds (`timeout`).
+
+**Since**: Cove 2.60
+
+**Example**
+
+```python
+actions = cove.extension.widget.get_actions(id="water", clear=True)
+```
+
+```js
+const actions = await extension.widget.getActions({ id: 'water', clear: true });
+```
+
+```sh
+cove call extension.widget.getActions '{"id":"water","clear":true}'
+```
+
+<a id="extension.widget.waitAction"></a>
+
+### extension.widget.waitAction
+
+Waits for the next interactive tap from a widget or Live Activity and pops it from the queue, or returns null on timeout.
+
+**Usage**
+
+- Python: `cove.extension.widget.wait_action(id=None, variant=None, timeout=30)`
+- Node: `await extension.widget.waitAction({ id?, variant?, timeout? })`
+- Terminal: `cove call extension.widget.waitAction ['{…}']`
+
+**Parameters**
+
+| Parameter | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `id` | string | no |  | Wait only for actions from this widget id. |
+| `variant` | string | no |  | Wait only for actions from this variant. |
+| `timeout` | number | no | `30` | Maximum seconds to wait (up to 300). Default: 30. |
+
+**Returns**
+
+`object or null`: { id, widgetId, actionId, payload?, variant, timestamp, opensApp }, or null if timed out.
+
+**Errors**
+
+- `invalid-input`: a parameter is missing, has the wrong type or a value it cannot take.
+
+Any call can also end with `capability-unavailable`, `busy`, `timeout`, `cancelled` or `native-error`: see [Errors](https://coveide.app/docs/concepts/#errors).
+
+**Where it works**
+
+Anywhere: Python, Cove Node, the terminal, Shortcuts, widget buttons and refresh scripts, links. It gives up after 310 seconds (`timeout`).
+
+**Since**: Cove 2.60
+
+**Example**
+
+```python
+evt = cove.extension.widget.wait_action(id="water", timeout=15)
+```
+
+```js
+const evt = await extension.widget.waitAction({ id: 'water', timeout: 15 });
+```
+
+```sh
+cove call extension.widget.waitAction '{"id":"water","timeout":15}'
+```
+
+<a id="extension.widget.startLiveActivity"></a>
+
+### extension.widget.startLiveActivity
+
+Mana-compatible alias for extension.liveActivity.start. Starts a Live Activity with either an 8-region declarative node tree (spec) or lightweight scalar fields.
+
+**Usage**
+
+- Python: `cove.extension.widget.start_live_activity(spec=None, layout_json=None, name=None, title=None, detail=None, progress=None, icon=None, color=None, end_date=None, background_tint=None, stale_seconds=None)`
+- Node: `await extension.widget.startLiveActivity({ spec?, layoutJSON?, name?, title?, detail?, progress?, icon?, color?, endDate?, backgroundTint?, staleSeconds? })`
+- Terminal: `cove call extension.widget.startLiveActivity ['{…}']`
+
+**Parameters**
+
+| Parameter | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `spec` | object | no |  | 8-region Live Activity layout: {lockScreen?, expandedLeading?, expandedTrailing?, expandedCenter?, expandedBottom?, compactLeading?, compactTrailing?, minimal?, backgroundTint?, staleSeconds?}. |
+| `layoutJSON` (Python `layout_json`) | string | no |  | Pre-serialized JSON string of the 8-region layout. |
+| `name` | string | no |  | Optional activity name / widgetId used to route interactive button taps. |
+| `title` | string | no |  | Fallback title when not using an 8-region spec. |
+| `detail` | string | no |  | Fallback detail line. |
+| `progress` | number | no |  | Fallback progress bar from 0 to 1. |
+| `icon` | string | no |  | Fallback SF Symbol name. |
+| `color` | string | no |  | Fallback tint color. |
+| `endDate` (Python `end_date`) | string | no |  | Fallback countdown end date (ISO 8601). |
+| `backgroundTint` (Python `background_tint`) | string | no |  | Lock screen background tint color. |
+| `staleSeconds` (Python `stale_seconds`) | number | no |  | Seconds after which iOS marks the Live Activity stale. |
+
+**Returns**
+
+`string`: The Live Activity id.
+
+**Errors**
+
+- `invalid-input`: a parameter is missing, has the wrong type or a value it cannot take.
+- `needs-foreground`: Cove is not open on screen (for example in a widget button or a Shortcuts run in the background).
+
+Any call can also end with `capability-unavailable`, `busy`, `timeout`, `cancelled` or `native-error`: see [Errors](https://coveide.app/docs/concepts/#errors).
+
+**Where it works**
+
+Only while Cove is open on screen. Not from a widget button, a widget refresh script or a Shortcuts run in the background. It gives up after 30 seconds (`timeout`).
+
+**Since**: Cove 2.60
+
+**Example**
+
+```python
+la = cove.extension.widget.start_live_activity(name="timer", spec={"lockScreen": {"type": "text", "value": "Focus 25:00"}, "backgroundTint": "#111827"})
+```
+
+```js
+const id = await extension.widget.startLiveActivity({ name: 'timer', spec: { lockScreen: { type: 'text', value: 'Focus 25:00' }, backgroundTint: '#111827' } });
+```
+
+```sh
+cove call extension.widget.startLiveActivity '{"spec":{"lockScreen":{"type":"text","value":"Focus"}}}'
+```
+
+<a id="extension.widget.updateLiveActivity"></a>
+
+### extension.widget.updateLiveActivity
+
+Mana-compatible alias for extension.liveActivity.update. Partially merges updated 8-region layout fields or scalar values into a running Live Activity.
+
+**Usage**
+
+- Python: `cove.extension.widget.update_live_activity(id=…, spec=None, layout_json=None, background_tint=None, stale_seconds=None, alert=None)`
+- Node: `await extension.widget.updateLiveActivity({ id, spec?, layoutJSON?, backgroundTint?, staleSeconds?, alert? })`
+- Terminal: `cove call extension.widget.updateLiveActivity '{"id": …}'`
+
+**Parameters**
+
+| Parameter | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `id` | string | yes |  | The Live Activity id. |
+| `spec` | object | no |  | Partial or full 8-region layout to merge over the current layout. |
+| `layoutJSON` (Python `layout_json`) | string | no |  | Pre-serialized JSON string of the 8-region layout. |
+| `backgroundTint` (Python `background_tint`) | string | no |  | Updated lock screen background tint. |
+| `staleSeconds` (Python `stale_seconds`) | number | no |  | Updated stale timeout in seconds. |
+| `alert` | object | no |  | Optional alert banner {title, body} delivered with the update. |
+
+**Returns**
+
+Nothing (null).
+
+**Errors**
+
+- `invalid-input`: a parameter is missing, has the wrong type or a value it cannot take.
+
+Any call can also end with `capability-unavailable`, `busy`, `timeout`, `cancelled` or `native-error`: see [Errors](https://coveide.app/docs/concepts/#errors).
+
+**Where it works**
+
+Anywhere: Python, Cove Node, the terminal, Shortcuts, widget buttons and refresh scripts, links. It gives up after 30 seconds (`timeout`).
+
+**Since**: Cove 2.60
+
+**Example**
+
+```python
+cove.extension.widget.update_live_activity(id=la, spec={"expandedBottom": {"type": "progressview", "props": {"current": 50, "total": 100}}})
+```
+
+```js
+await extension.widget.updateLiveActivity({ id, spec: { expandedBottom: { type: 'progressview', props: { current: 50, total: 100 } } } });
+```
+
+```sh
+cove call extension.widget.updateLiveActivity '{"id":"<id>","spec":{"compactTrailing":{"type":"text","value":"50%"}}}'
+```
+
+<a id="extension.widget.endLiveActivity"></a>
+
+### extension.widget.endLiveActivity
+
+Mana-compatible alias for extension.liveActivity.end. Ends one Live Activity by id (or all running script Live Activities when id is omitted), with optional completion alert.
+
+**Usage**
+
+- Python: `cove.extension.widget.end_live_activity(id=None, detail=None, dismiss="after", dismiss_after=None, alert=None)`
+- Node: `await extension.widget.endLiveActivity({ id?, detail?, dismiss?, dismissAfter?, alert? })`
+- Terminal: `cove call extension.widget.endLiveActivity ['{…}']`
+
+**Parameters**
+
+| Parameter | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `id` | string | no |  | The Live Activity id to end; omit to end all running script Live Activities. |
+| `detail` | string | no |  | Optional final detail text. |
+| `dismiss` | string | no | `"after"` | now removes it immediately; after lets iOS keep it on the lock screen briefly. One of: `now`, `after`. |
+| `dismissAfter` (Python `dismiss_after`) | number | no |  | Custom number of seconds to keep the ended activity visible before dismissal. |
+| `alert` | object | no |  | Optional completion alert {title, body} shown when ending. |
+
+**Returns**
+
+Nothing (null).
+
+**Errors**
+
+- `invalid-input`: a parameter is missing, has the wrong type or a value it cannot take.
+
+Any call can also end with `capability-unavailable`, `busy`, `timeout`, `cancelled` or `native-error`: see [Errors](https://coveide.app/docs/concepts/#errors).
+
+**Where it works**
+
+Anywhere: Python, Cove Node, the terminal, Shortcuts, widget buttons and refresh scripts, links. It gives up after 30 seconds (`timeout`).
+
+**Since**: Cove 2.60
+
+**Example**
+
+```python
+cove.extension.widget.end_live_activity(id=la, dismiss="now", alert={"title": "Done", "body": "Timer finished"})
+```
+
+```js
+await extension.widget.endLiveActivity({ id, dismiss: 'now', alert: { title: 'Done', body: 'Timer finished' } });
+```
+
+```sh
+cove call extension.widget.endLiveActivity '{"id":"<id>","dismiss":"now"}'
+```
+
+<a id="extension.widget.listActivities"></a>
+
+### extension.widget.listActivities
+
+Mana-compatible alias for extension.liveActivity.list. Lists running script Live Activities.
+
+**Usage**
+
+- Python: `cove.extension.widget.list_activities()`
+- Node: `await extension.widget.listActivities()`
+- Terminal: `cove call extension.widget.listActivities`
+
+**Parameters**
+
+No parameters.
+
+**Returns**
+
+`array`: [{ id, name?, state, isStale, title, detail?, progress?, icon?, color?, endDate?, backgroundTint?, hasLayout }].
+
+**Errors**
+
+Any call can also end with `capability-unavailable`, `busy`, `timeout`, `cancelled` or `native-error`: see [Errors](https://coveide.app/docs/concepts/#errors).
+
+**Where it works**
+
+Anywhere: Python, Cove Node, the terminal, Shortcuts, widget buttons and refresh scripts, links. It gives up after 30 seconds (`timeout`).
+
+**Since**: Cove 2.60
+
+**Example**
+
+```python
+print(cove.extension.widget.list_activities())
+```
+
+```js
+console.log(await extension.widget.listActivities());
+```
+
+```sh
+cove call extension.widget.listActivities | jq .
 ```
